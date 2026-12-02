@@ -26,7 +26,33 @@ def verifier_donnees(donnees):
           round(donnees["resilie"].mean() * 100, 2))
 
 
+def selectionner_variables(donnees):
+
+    variables = ["anciennete_mois",
+                 "visites_par_mois",
+                 "reclamations",
+                 "seances_coaching",
+                 "distance_km",
+                 "formule",
+                 "creneau_habituel"]
+
+    X = donnees[variables]
+    y = donnees["resilie"]
+
+    print("Variables explicatives :")
+    print(X.head())
+
+    print("Variable cible :")
+    print(y.head())
+
+    print("Dimensions de X :", X.shape)
+    print("Dimensions de y :", y.shape)
+
+    return X, y
+
+
 if __name__ == "__main__":
     donnees = charger_et_nettoyer()
     verifier_donnees(donnees)
+    X, y = selectionner_variables(donnees)
 
