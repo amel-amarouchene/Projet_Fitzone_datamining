@@ -32,3 +32,14 @@ print("\n--- Q1 : moyennes des restants et des partants ---")
 print(moyennes.round(2))
 moyennes.round(2).to_csv("resultats/tableaux/q1_moyennes_partants_restants.csv",
  encoding="utf-8-sig")
+
+def taux_par_groupe(colonne):
+    """Taux de résiliation et nombre d'abonnés pour chaque valeur d'une colonne.
+
+    observed=True : on ne garde que les tranches qui contiennent des abonnés.
+    On garde le nombre d'abonnés pour ne pas tirer de conclusion sur 5 personnes.
+    """
+    return donnees.groupby(colonne, observed=True).agg(
+        taux_resiliation=("resilie", "mean"),
+        abonnes=("resilie", "count"),
+    )
