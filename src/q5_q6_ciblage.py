@@ -1,7 +1,9 @@
-
-
 from src.chargement import charger_et_nettoyer
 from sklearn.model_selection import train_test_split
+from sklearn.preprocessing import StandardScaler, OneHotEncoder
+from sklearn.compose import ColumnTransformer
+from sklearn.pipeline import make_pipeline
+from sklearn.neighbors import KNeighborsClassifier
 
 
 def verifier_donnees(donnees):
@@ -78,10 +80,36 @@ def separer_donnees(X, y):
 
     return X_train, X_test, y_train, y_test
 
+def construire_modele(k):
+
+    variables_numeriques = ["anciennete_mois",
+                            "visites_par_mois",
+                            "reclamations",
+                            "seances_coaching",
+                            "distance_km"]
+
+    variables_categorielles = ["formule",
+                               "creneau_habituel"]
+
+    preparation = ColumnTransformer([
+        ("numerique", StandardScaler(), variables_numeriques),
+        ("categorielle", OneHotEncoder(handle_unknown="ignore"),
+         variables_categorielles)
+    ])
+
+    modele = make_pipeline(
+        preparation,
+        KNeighborsClassifier(n_neighbors=k)
+    )
+
+    return modele
+
 
 if __name__ == "__main__":
     donnees = charger_et_nettoyer()
     verifier_donnees(donnees)
     X, y = selectionner_variables(donnees)
     X_train, X_test, y_train, y_test = separer_donnees(X, y)
-
+    modele = construire_modele(k=5)
+    print("Pipeline kNN :")
+    print(modele)
