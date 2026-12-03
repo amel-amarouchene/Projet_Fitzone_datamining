@@ -57,7 +57,7 @@ donnees["tranche_distance"] = pd.cut(
     labels=["0-1 km", "1-2", "2-3", "3-5", "5-8", "8+"], right=False)
 
 variables_q1 = ["tranche_anciennete", "tranche_visites", "tranche_reclamations",
-                "tranche_distance", "creneau_habituel", "formule"]
+ "tranche_distance", "creneau_habituel", "formule"]
 
 figure, axes = plt.subplots(2, 3, figsize=(15, 8))
 for variable, axe in zip(variables_q1, axes.flatten()):
@@ -76,3 +76,17 @@ figure.suptitle("Q1 - Taux de résiliation par variable")
 figure.tight_layout()
 figure.savefig("resultats/figures/q1_taux_par_variable.png", dpi=150)
 plt.close(figure)
+
+par_creneau = taux_par_groupe("creneau_habituel")
+taux_soir = par_creneau.loc["soir", "taux_resiliation"]
+ecart_soir = (taux_soir - taux_global) * 100
+print(f"\nSoir : {taux_soir:.1%} de résiliation contre {taux_global:.1%} en moyenne "
+      f"({ecart_soir:+.1f} points)")
+
+
+creneau_formule = donnees.pivot_table(index="creneau_habituel", columns="formule",
+                                      values="resilie", aggfunc="mean")
+print("\n--- Q1 : taux de résiliation par créneau, à formule égale ---")
+print(creneau_formule.round(3))
+creneau_formule.round(3).to_csv("resultats/tableaux/q1_creneau_a_formule_egale.csv",
+ encoding="utf-8-sig")
