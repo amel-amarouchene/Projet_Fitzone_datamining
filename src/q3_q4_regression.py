@@ -33,7 +33,7 @@ cols_presentes = [c for c in cols_abonnes if c in df.columns]
 matrice_corr = df[cols_presentes].corr()
 
 # Affichage terminal
-print("--- Coefficients de corrélation avec 'visites_par_mois' ---")
+
 print(matrice_corr['visites_par_mois'].sort_values(ascending=False))
 
 
@@ -47,7 +47,8 @@ plt.tight_layout()
 # Export de la matrice de corrélation en PNG
 plt.savefig("resultats/figureS/matrice_correlation.png", dpi=300, bbox_inches='tight')
 
-plt.show()
+# plt.show()   #Commenté pour éviter de bloquer l'exécution du reste de code 
+
 
 FORMULES = ["Essentiel", "Premium", "Confort"]
 CRENEAUX = ["midi", "soir", "variable", "non renseigné"]
@@ -78,6 +79,43 @@ def variables_explicatives(donnees):
     for colonne in VARIABLES_COMPORTEMENT:
         variables[colonne] = donnees[colonne]
     return variables
+
+
+# ENTRAÎNEMENT ET ÉVALUATION DE MON PREMIER MODÈLE AVEC LES VARIABLES INSCRIPTION 
+
+
+# Modèle de prédiction ( avec les variables Inscription )
+X_inscription = variables_inscription(df)
+modele_inscription = LinearRegression().fit(X_inscription, y)
+pred_inscription = modele_inscription.predict(X_inscription)
+
+r2_inscription = r2_score(y, pred_inscription)
+rmse_inscription = np.sqrt(mean_squared_error(y, pred_inscription))
+
+
+# Affichage des métriques de performance de mon modèle 
+
+print(
+    f"Modèle Inscription : R² = {r2_inscription:.4f} | RMSE ="
+    f" {rmse_inscription:.4f}"
+)
+
+# PRÉDICTION DE NOMBRES DES VISITES POUR LES NOUVEAUX ABONNÉS ( exemple )
+
+X_exemples = variables_inscription(EXEMPLES_NOUVEAUX_ABONNES)
+EXEMPLES_NOUVEAUX_ABONNES["visites_predites_Inscription"] = modele_inscription.predict(
+    X_exemples
+)
+
+
+print(
+    EXEMPLES_NOUVEAUX_ABONNES[[
+        "formule",
+        "creneau_habituel",
+        "distance_km",
+        "visites_predites_Inscription",
+    ]]
+)
 
 
 
