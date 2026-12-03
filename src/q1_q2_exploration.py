@@ -184,7 +184,7 @@ for nom, variables in jeux_de_variables.items():
     lignes.append({"variables": nom, "auc_moyenne": scores.mean(), "ecart_type": scores.std()})
 
 resultats_auc = pd.DataFrame(lignes).set_index("variables")
-print(f"\n--- Q2 : AUC du kNN (k={K}), validation croisée en 5 tours ---")
+print(f"\n AUC du kNN (k={K}), validation croisée en 5 tours ---")
 print(resultats_auc.round(3))
 resultats_auc.round(3).to_csv("resultats/tableaux/q2_auc_knn.csv", encoding="utf-8-sig")
 
@@ -208,3 +208,22 @@ axe.legend()
 figure.tight_layout()
 figure.savefig("resultats/figures/q2_auc_knn.png", dpi=150)
 plt.close(figure)
+
+lignes = []
+for k in [11, 21, 31, 51]:
+    ligne = {"k": k}
+    for nom in ["toutes les variables", "toutes sauf la distance"]:
+        modele = make_pipeline(StandardScaler(), KNeighborsClassifier(n_neighbors=k))
+        scores = cross_val_score(modele, donnees[jeux_de_variables[nom]], cible,
+                                 cv=validation, scoring="roc_auc")
+        ligne[nom] = scores.mean()
+    lignes.append(ligne)
+
+verification_k = pd.DataFrame(lignes).set_index("k")
+verification_k["perte_sans_distance"] = (verification_k["toutes les variables"]
+                                         - verification_k["toutes sauf la distance"])
+print("\n--- Q2 : vérification pour plusieurs valeurs de k ---")
+print(verification_k.round(3))
+verification_k.round(3).to_csv("resultats/tableaux/q2_verification_k.csv", encoding="utf-8-sig")
+
+print("\nTerminé : tableaux dans resultats/tableaux/, figures dans resultats/figures/")
