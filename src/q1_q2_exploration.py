@@ -43,3 +43,36 @@ def taux_par_groupe(colonne):
         taux_resiliation=("resilie", "mean"),
         abonnes=("resilie", "count"),
     )
+donnees["tranche_anciennete"] = pd.cut(
+    donnees["anciennete_mois"], [0, 6, 12, 24, 48, np.inf],
+    labels=["0-5 mois", "6-11", "12-23", "24-47", "48+"], right=False)
+donnees["tranche_visites"] = pd.cut(
+    donnees["visites_par_mois"], [0, 10, 15, 20, np.inf],
+    labels=["0-9 visites", "10-14", "15-19", "20+"], right=False)
+donnees["tranche_reclamations"] = pd.cut(
+    donnees["reclamations"], [0, 1, 2, np.inf],
+    labels=["0", "1", "2 et +"], right=False)
+donnees["tranche_distance"] = pd.cut(
+    donnees["distance_km"], [0, 1, 2, 3, 5, 8, np.inf],
+    labels=["0-1 km", "1-2", "2-3", "3-5", "5-8", "8+"], right=False)
+
+variables_q1 = ["tranche_anciennete", "tranche_visites", "tranche_reclamations",
+                "tranche_distance", "creneau_habituel", "formule"]
+
+figure, axes = plt.subplots(2, 3, figsize=(15, 8))
+for variable, axe in zip(variables_q1, axes.flatten()):
+    tableau = taux_par_groupe(variable)
+    print(f"\n--- Q1 : taux de résiliation par {variable} ---")
+    print(tableau.round(3))
+    tableau.round(3).to_csv(f"resultats/tableaux/q1_taux_{variable}.csv", encoding="utf-8-sig")
+
+    axe.bar(tableau.index.astype(str), tableau["taux_resiliation"] * 100, color="steelblue")
+    axe.axhline(taux_global * 100, color="red", linestyle="--", label="taux global")
+    axe.set_title(variable)
+    axe.set_ylabel("Résiliations (%)")
+    axe.tick_params(axis="x", rotation=30)
+axes[0, 0].legend()
+figure.suptitle("Q1 - Taux de résiliation par variable")
+figure.tight_layout()
+figure.savefig("resultats/figures/q1_taux_par_variable.png", dpi=150)
+plt.close(figure)
