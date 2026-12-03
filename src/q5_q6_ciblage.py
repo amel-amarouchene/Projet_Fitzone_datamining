@@ -4,6 +4,7 @@ from sklearn.preprocessing import StandardScaler, OneHotEncoder
 from sklearn.compose import ColumnTransformer
 from sklearn.pipeline import make_pipeline
 from sklearn.neighbors import KNeighborsClassifier
+from sklearn.metrics import roc_auc_score
 import matplotlib.pyplot as plt
 
 def verifier_donnees(donnees):
@@ -169,7 +170,35 @@ def tracer_auc(valeurs_k, moyennes_auc, ecarts_types):
     plt.savefig("resultats/figures/q5_auc_selon_k.png",
                 dpi=150, bbox_inches="tight")
 
-    plt.show()
+    plt.close()
+
+
+def entrainer_et_evaluer(X_train, X_test, y_train, y_test, k_retenu):
+
+    modele = construire_modele(k_retenu)
+
+    modele.fit(X_train, y_train)
+
+    probabilites = modele.predict_proba(X_test)[:, 1]
+
+    auc_test = roc_auc_score(y_test, probabilites)
+
+    print("Evaluation finale du modele :")
+
+    print("Nombre de voisins :", k_retenu)
+
+    print("Nombre de probabilites :", len(probabilites))
+
+    print("Premieres probabilites de resiliation :")
+    print(probabilites[:10])
+
+    print("AUC sur le test :", round(auc_test, 3))
+
+    return modele, probabilites, auc_test
+
+
+
+
 
 if __name__ == "__main__":
     donnees = charger_et_nettoyer()
@@ -182,4 +211,11 @@ if __name__ == "__main__":
     )
 
     tracer_auc(valeurs_k, moyennes_auc, ecarts_types)
+
+    modele, probabilites, auc_test = entrainer_et_evaluer(
+        X_train, X_test, y_train, y_test, k_retenu
+    )
+
+
+
 
