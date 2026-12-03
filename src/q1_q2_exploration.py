@@ -90,3 +90,12 @@ print("\n--- Q1 : taux de résiliation par créneau, à formule égale ---")
 print(creneau_formule.round(3))
 creneau_formule.round(3).to_csv("resultats/tableaux/q1_creneau_a_formule_egale.csv",
  encoding="utf-8-sig")
+
+prix_formule = donnees.pivot_table(index="formule", columns="resilie",
+                                   values="prix_mensuel_eur", aggfunc="mean")
+prix_formule.columns = ["prix_restants", "prix_partants"]
+prix_formule["ecart_eur"] = prix_formule["prix_partants"] - prix_formule["prix_restants"]
+print("\n--- Q1 : prix moyen des restants et des partants, à formule égale ---")
+print(prix_formule.round(2))
+prix_formule.round(2).to_csv("resultats/tableaux/q1_prix_a_formule_egale.csv",
+ encoding="utf-8-sig")
