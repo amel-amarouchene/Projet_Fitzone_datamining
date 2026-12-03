@@ -1,0 +1,6 @@
+﻿,rmse,mae,r2
+moyenne pour tous (test),4.578,3.475,-0.002
+Q3 inscription (apprentissage),3.289,2.601,0.526
+Q3 inscription (test),3.357,2.606,0.461
+Q4 explicatif (apprentissage),2.669,2.152,0.688
+Q4 explicatif (test),2.636,2.121,0.668
