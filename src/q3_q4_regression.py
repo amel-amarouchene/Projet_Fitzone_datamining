@@ -3,7 +3,7 @@ import numpy as np
 import seaborn as sns
 import matplotlib.pyplot as plt
 from sklearn.linear_model import LinearRegression
-from sklearn.metrics import mean_squared_error, r2_score
+from sklearn.metrics import mean_squared_error, r2_score , mean_absolute_error
 from sklearn.model_selection import train_test_split
 
 # Importation du fichier chargement.py
@@ -150,3 +150,87 @@ intercept_2 = modele_explicatif.intercept_
 print(f"intercept = {intercept_2:.2f}")
 for nom_var, pente in zip(X_explicatif.columns, modele_explicatif.coef_):
   print(f"pente ({nom_var}) = {pente:.2f}")
+
+# Résidus = réel - prévu 
+res1 = y_test - pred_inscription
+res2 = y_test - pred_explicatif
+
+# Coefficients du modèle 1
+coef = pd.Series(list(modele_inscription.coef_) + [modele_inscription.intercept_],
+                 index=list(X_inscription.columns) + ["constante"], name="visites").round(2)
+coef.to_csv("resultats/tableaux/q3_coefficients.csv", encoding="utf-8-sig")
+#Coefficients du Modèle 2
+coef2 = pd.Series(list(modele_explicatif.coef_) + [modele_explicatif.intercept_],
+                  index=list(X_explicatif.columns) + ["constante"], name="visites").round(2)
+coef2.to_csv("resultats/tableaux/q4_coefficients.csv", encoding="utf-8-sig")
+
+# Métriques de performance 
+def metriques(vrai, pred):
+    return {"rmse": np.sqrt(mean_squared_error(vrai, pred)),
+            "mae": mean_absolute_error(vrai, pred),
+            "r2": r2_score(vrai, pred)}
+
+metr = pd.DataFrame({
+    "moyenne pour tous (test)": metriques(y_test, np.full(len(y_test), y_train.mean())),
+    "Q3 inscription (apprentissage)": metriques(y_train, modele_inscription.predict(X_inscr_train)),
+    "Q3 inscription (test)": metriques(y_test, pred_inscription),
+    "Q4 explicatif (apprentissage)": metriques(y_train, modele_explicatif.predict(X_expl_train)),
+    "Q4 explicatif (test)": metriques(y_test, pred_explicatif),
+}).T.round(3)
+metr.to_csv("resultats/tableaux/q3_q4_metriques.csv", encoding="utf-8-sig")
+
+ # Apport des variables : R² perdu 
+groupes = {
+    "seances_coaching": ["seances_coaching"],
+    "distance_km": ["distance_km"],
+    "reclamations": ["reclamations"],
+    "creneau_habituel": [c for c in X_explicatif.columns if c.startswith("creneau_")],
+    "formule": [c for c in X_explicatif.columns if c.startswith("formule_")],
+    "anciennete_mois": ["anciennete_mois"],
+}
+
+apport = {}
+for nom, colonnes in groupes.items():
+    restantes = [c for c in X_explicatif.columns if c not in colonnes]
+    m = LinearRegression().fit(X_expl_train[restantes], y_train)
+    apport[nom] = r2_explicatif - r2_score(y_test, m.predict(X_expl_test[restantes]))
+
+apport = pd.Series(apport, name="r2_perdu_si_retiree").sort_values(ascending=False).round(3)
+apport.to_csv("resultats/tableaux/q4_apport_des_variables.csv", encoding="utf-8-sig")
+
+# 3. Marges d'erreur pour le modèle 2
+bas1, haut1 = np.percentile(res1, [2.5, 97.5])
+bas2, haut2 = np.percentile(res2, [2.5, 97.5])
+marges = pd.DataFrame({"borne_basse_95": [bas1, bas2], "borne_haute_95": [haut1, haut2]},
+                      index=["Q3 inscription", "Q4 explicatif"]).round(1)
+marges.to_csv("resultats/tableaux/q4_marges_erreur.csv", encoding="utf-8-sig")
+
+#  Exemples d'abonnés (Fichier contenant des exemples de prédiction du nombre de visites à partir des VI) 
+ex = EXEMPLES_NOUVEAUX_ABONNES
+ex["visites_prevues"] = ex["visites_predites_Inscription"].round(1)
+ex["de"] = (ex["visites_predites_Inscription"] + bas1).round(1)
+ex["a"] = (ex["visites_predites_Inscription"] + haut1).round(1)
+ex[["formule", "creneau_habituel", "distance_km", "visites_prevues", "de", "a"]].to_csv(
+    "resultats/tableaux/q3_exemples_previsions.csv", index=False, encoding="utf-8-sig")
+
+# Graphique des résidus du modèle 1 ( inscription )
+plt.figure(figsize=(7, 4.5))
+plt.scatter(pred_inscription, res1, alpha=0.5)
+plt.axhline(0, color="black", linestyle="--")
+plt.title("Q3 - Résidus sur les abonnés de test")
+plt.xlabel("Visites prévues par mois")
+plt.ylabel("Résidu (réel - prévu)")
+plt.tight_layout()
+plt.savefig("resultats/figures/q3_residus.png", dpi=150, bbox_inches="tight")
+plt.close()
+
+# Graphique des résidus du Modèle 2
+plt.figure(figsize=(7, 4.5))
+plt.scatter(pred_explicatif, res2, alpha=0.5)
+plt.axhline(0, color="black", linestyle="--")
+plt.title("Q4 - Résidus sur les abonnés de test")
+plt.xlabel("Visites prévues par mois")
+plt.ylabel("Résidu (réel - prévu)")
+plt.tight_layout()
+plt.savefig("resultats/figures/q4_residus.png", dpi=150, bbox_inches="tight")
+plt.close()
