@@ -1,4 +1,3 @@
-from narwhals import corr
 import pandas as pd
 import numpy as np
 import seaborn as sns
@@ -45,11 +44,12 @@ plt.tight_layout()
 
 
 # Export de la matrice de corrélation en PNG
-plt.savefig("resultats/figureS/matrice_correlation.png", dpi=300, bbox_inches='tight')
+plt.savefig("resultats/figures/matrice_correlation.png", dpi=300, bbox_inches='tight')
 
 # plt.show()   #Commenté pour éviter de bloquer l'exécution du reste de code 
 
-
+# Catégories transformées en colonnes 0/1. Celles qui manquent servent de
+# référence : les coefficients se lisent « par rapport à un Confort du matin ».
 FORMULES = ["Essentiel", "Premium"]
 CRENEAUX = ["midi", "soir", "variable", "non renseigné"]
 VARIABLES_COMPORTEMENT = ["anciennete_mois", "seances_coaching", "reclamations"]
