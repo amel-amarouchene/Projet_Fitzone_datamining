@@ -1,10 +1,11 @@
+import pandas as pd
 from src.chargement import charger_et_nettoyer
 from sklearn.model_selection import train_test_split, cross_val_score, StratifiedKFold
 from sklearn.preprocessing import StandardScaler, OneHotEncoder
 from sklearn.compose import ColumnTransformer
 from sklearn.pipeline import make_pipeline
 from sklearn.neighbors import KNeighborsClassifier
-from sklearn.metrics import roc_auc_score
+from sklearn.metrics import roc_auc_score, precision_score, recall_score
 import matplotlib.pyplot as plt
 
 def verifier_donnees(donnees):
@@ -197,6 +198,61 @@ def entrainer_et_evaluer(X_train, X_test, y_train, y_test, k_retenu):
     return modele, probabilites, auc_test
 
 
+def evaluer_ciblage(X_test, y_test, probabilites, taux_ciblage):
+
+    resultats = X_test.copy()
+
+    resultats["resilie"] = y_test
+
+    resultats["probabilite_resiliation"] = probabilites
+
+    resultats = resultats.sort_values(
+        by="probabilite_resiliation",
+        ascending=False,
+        kind="stable"
+    )
+
+    nombre_appels = round(len(resultats) * taux_ciblage)
+
+    resultats["appel"] = 0
+
+    indices_appeles = resultats.head(nombre_appels).index
+
+    resultats.loc[indices_appeles, "appel"] = 1
+
+    abonnes_appeles = resultats.head(nombre_appels)
+
+    vrais_positifs = abonnes_appeles["resilie"].sum()
+
+    precision = precision_score(
+        resultats["resilie"], resultats["appel"]
+    )
+
+    rappel = recall_score(
+        resultats["resilie"], resultats["appel"]
+    )
+
+    taux_resiliation = y_test.mean()
+
+    detection_aleatoire = nombre_appels * taux_resiliation
+
+    gain = vrais_positifs - detection_aleatoire
+
+    multiplicateur = vrais_positifs / detection_aleatoire
+
+    print("Ciblage a", taux_ciblage * 100, "%")
+    print("Nombre d'appels :", nombre_appels)
+    print("Nombre de vrais resiliants detectes :", vrais_positifs)
+    print("Precision (%) :", round(precision * 100, 2))
+    print("Rappel (%) :", round(rappel * 100, 2))
+    print("Resiliants detectes au hasard :",
+          round(detection_aleatoire, 2))
+    print("Resiliants supplementaires detectes :",
+          round(gain, 2))
+    print("Multiplicateur :", round(multiplicateur, 2))
+
+    return resultats
+
 
 
 
@@ -214,6 +270,10 @@ if __name__ == "__main__":
 
     modele, probabilites, auc_test = entrainer_et_evaluer(
         X_train, X_test, y_train, y_test, k_retenu
+    )
+
+    resultats_q5 = evaluer_ciblage(
+        X_test, y_test, probabilites, 0.20
     )
 
 
