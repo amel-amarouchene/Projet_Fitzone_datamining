@@ -48,3 +48,32 @@ plt.tight_layout()
 plt.savefig("resultats/figureS/matrice_correlation.png", dpi=300, bbox_inches='tight')
 
 plt.show()
+
+FORMULES = ["Essentiel", "Premium", "Confort"]
+CRENEAUX = ["midi", "soir", "variable", "non renseigné"]
+VARIABLES_COMPORTEMENT = ["anciennete_mois", "seances_coaching", "reclamations"]
+
+EXEMPLES_NOUVEAUX_ABONNES = pd.DataFrame([
+    {"formule": "Essentiel", "creneau_habituel": "matin", "distance_km": 3},
+    {"formule": "Confort", "creneau_habituel": "soir", "distance_km": 2},
+    {"formule": "Premium", "creneau_habituel": "soir", "distance_km": 2},
+])
+
+# Variables inscription :
+"""Ce qu'on connaît le jour de la signature : formule, créneau, distance."""
+
+X_inscription = pd.DataFrame(index=df.index)
+creneaux_df = df["creneau_habituel"].fillna("non renseigné")
+
+for formule in FORMULES:
+    X_inscription[f"formule_{formule}"] = (df["formule"] == formule).astype(int)
+
+for creneau in CRENEAUX:
+    X_inscription[f"creneau_{creneau}"] = (creneaux_df == creneau).astype(int)
+
+if "distance_domicile_m" in df.columns:
+    X_inscription["distance_km"] = df["distance_domicile_m"] / 1000.0
+elif "distance_km" in df.columns:
+    X_inscription["distance_km"] = df["distance_km"]
+
+
