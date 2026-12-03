@@ -49,3 +49,18 @@ nb_atypiques = donnees["atypique"].sum()
 print("\n--- Q9 : résultat de DBSCAN ---")
 print(pd.Series(etiquettes).value_counts().rename("abonnes"))
 print(f"Abonnés atypiques : {nb_atypiques} sur {len(donnees)} ({nb_atypiques / len(donnees):.1%})")
+
+atypiques_reference = set(donnees.index[donnees["atypique"] == 1])
+lignes = []
+for facteur in [0.8, 0.9, 1.0, 1.1, 1.2]:
+    autres = DBSCAN(eps=EPS * facteur, min_samples=MIN_PTS).fit_predict(X)
+    atypiques_autres = set(donnees.index[autres == -1])
+    lignes.append({
+        "epsilon": round(EPS * facteur, 2),
+        "atypiques": len(atypiques_autres),
+        "en_commun_avec_la_reference": len(atypiques_autres & atypiques_reference),
+    })
+stabilite = pd.DataFrame(lignes)
+print("\n--- Q9 : stabilité quand ε varie ---")
+print(stabilite)
+stabilite.to_csv("resultats/tableaux/q9_stabilite_epsilon.csv", index=False, encoding="utf-8-sig")
