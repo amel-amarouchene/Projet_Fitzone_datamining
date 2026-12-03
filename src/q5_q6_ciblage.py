@@ -1,10 +1,10 @@
 from src.chargement import charger_et_nettoyer
-from sklearn.model_selection import train_test_split
+from sklearn.model_selection import train_test_split, cross_val_score, StratifiedKFold
 from sklearn.preprocessing import StandardScaler, OneHotEncoder
 from sklearn.compose import ColumnTransformer
 from sklearn.pipeline import make_pipeline
 from sklearn.neighbors import KNeighborsClassifier
-
+import matplotlib.pyplot as plt
 
 def verifier_donnees(donnees):
 
@@ -104,12 +104,82 @@ def construire_modele(k):
 
     return modele
 
+def rechercher_k(X_train, y_train):
+
+    valeurs_k = [1, 3, 5, 7, 11, 15, 21, 31, 51]
+
+    cv = StratifiedKFold(5, shuffle=True, random_state=42)
+
+    moyennes_auc = []
+    ecarts_types = []
+
+    for k in valeurs_k:
+
+        modele = construire_modele(k)
+
+        scores = cross_val_score(
+            modele, X_train, y_train,
+            cv=cv, scoring="roc_auc"
+        )
+
+        moyenne = scores.mean()
+        ecart_type = scores.std()
+
+        moyennes_auc.append(moyenne)
+        ecarts_types.append(ecart_type)
+
+        print("k :", k,
+              "AUC moyenne :", round(moyenne, 3),
+              "Ecart-type :", round(ecart_type, 3))
+
+    
+    indice_max = moyennes_auc.index(max(moyennes_auc))
+
+    print("k avec la meilleure AUC :", valeurs_k[indice_max])
+
+    print("Meilleure AUC moyenne :",
+          round(moyennes_auc[indice_max], 3))
+
+    k_retenu = 51
+
+    print("Valeur de k retenue :", k_retenu)
+
+    return valeurs_k, moyennes_auc, ecarts_types, k_retenu
+
+
+
+def tracer_auc(valeurs_k, moyennes_auc, ecarts_types):
+
+    plt.figure(figsize=(9, 5))
+
+    plt.errorbar(valeurs_k, moyennes_auc,
+                 yerr=ecarts_types,
+                 marker="o", capsize=4)
+
+    plt.axhline(y=0.5, linestyle="--", color="gray",
+                label="Hasard")
+
+    plt.xlabel("Nombre de voisins k")
+    plt.ylabel("AUC moyenne")
+    plt.title("Q5 - Evolution de l'AUC selon k")
+    plt.xticks(valeurs_k)
+    plt.legend()
+    plt.grid()
+
+    plt.savefig("resultats/figures/q5_auc_selon_k.png",
+                dpi=150, bbox_inches="tight")
+
+    plt.show()
 
 if __name__ == "__main__":
     donnees = charger_et_nettoyer()
     verifier_donnees(donnees)
     X, y = selectionner_variables(donnees)
     X_train, X_test, y_train, y_test = separer_donnees(X, y)
-    modele = construire_modele(k=5)
-    print("Pipeline kNN :")
-    print(modele)
+
+    valeurs_k, moyennes_auc, ecarts_types, k_retenu = rechercher_k(
+        X_train, y_train
+    )
+
+    tracer_auc(valeurs_k, moyennes_auc, ecarts_types)
+
