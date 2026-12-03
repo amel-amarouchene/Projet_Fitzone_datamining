@@ -91,3 +91,33 @@ axe.set_title("Q9 - Boîtes à moustaches : une colonne à la fois")
 figure.tight_layout()
 figure.savefig("resultats/figures/q9_boites_a_moustaches.png", dpi=150)
 plt.close(figure)
+
+portrait = donnees.groupby("atypique")[variables_profil + ["resilie"]].mean().T
+portrait.columns = ["autres_abonnes", "atypiques"]
+print("\n--- Q9 : moyennes des atypiques et des autres ---")
+print(portrait.round(2))
+portrait.round(2).to_csv("resultats/tableaux/q9_portrait_atypiques.csv", encoding="utf-8-sig")
+
+formules = pd.crosstab(donnees["atypique"], donnees["formule"], normalize="index")
+formules.index = ["autres_abonnes", "atypiques"]
+print("\n--- Q9 : formules (part de chaque groupe) ---")
+print(formules.round(2))
+
+
+liste = donnees[donnees["atypique"] == 1][["abonne_id", "formule"] + variables_profil + ["resilie"]]
+liste.to_csv("resultats/tableaux/q9_liste_atypiques.csv", index=False, encoding="utf-8-sig")
+
+figure, axe = plt.subplots(figsize=(8, 5))
+normaux = donnees[donnees["atypique"] == 0]
+atypiques = donnees[donnees["atypique"] == 1]
+axe.scatter(normaux["visites_par_mois"], normaux["seances_coaching"],
+            s=12, color="lightgray", label="autres abonnés")
+axe.scatter(atypiques["visites_par_mois"], atypiques["seances_coaching"],
+            s=40, color="red", label="atypiques (DBSCAN)")
+axe.set_xlabel("Visites par mois")
+axe.set_ylabel("Séances de coaching par mois")
+axe.set_title("Q9 - Où se trouvent les abonnés atypiques")
+axe.legend()
+figure.tight_layout()
+figure.savefig("resultats/figures/q9_atypiques_visites_coaching.png", dpi=150)
+plt.close(figure)
