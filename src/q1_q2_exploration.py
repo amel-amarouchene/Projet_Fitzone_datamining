@@ -92,10 +92,40 @@ creneau_formule.round(3).to_csv("resultats/tableaux/q1_creneau_a_formule_egale.c
  encoding="utf-8-sig")
 
 prix_formule = donnees.pivot_table(index="formule", columns="resilie",
-                                   values="prix_mensuel_eur", aggfunc="mean")
+ values="prix_mensuel_eur", aggfunc="mean")
 prix_formule.columns = ["prix_restants", "prix_partants"]
 prix_formule["ecart_eur"] = prix_formule["prix_partants"] - prix_formule["prix_restants"]
 print("\n--- Q1 : prix moyen des restants et des partants, à formule égale ---")
 print(prix_formule.round(2))
 prix_formule.round(2).to_csv("resultats/tableaux/q1_prix_a_formule_egale.csv",
  encoding="utf-8-sig")
+
+colonnes_correlation = colonnes_numeriques + ["resilie"]
+correlations = donnees[colonnes_correlation].corr()
+print("\n--- Q1 : corrélation de chaque variable avec la résiliation ---")
+print(correlations["resilie"].drop("resilie").sort_values().round(3))
+correlations.round(3).to_csv("resultats/tableaux/q1_matrice_correlation.csv",
+encoding="utf-8-sig")
+
+correlation_max = correlations["resilie"].drop("resilie").abs().max()
+par_anciennete = taux_par_groupe("tranche_anciennete")["taux_resiliation"]
+facteur = par_anciennete.iloc[0] / par_anciennete.iloc[-1] 
+print(f"Piège : aucune corrélation ne dépasse {correlation_max:.2f} en valeur absolue, "
+      f"alors que le taux de départ est divisé par {facteur:.0f} "
+      f"entre les nouveaux abonnés et ceux de plus de 4 ans.")
+
+figure, axe = plt.subplots(figsize=(8, 7))
+image = axe.imshow(correlations, cmap="coolwarm", vmin=-1, vmax=1)
+axe.set_xticks(range(len(colonnes_correlation)))
+axe.set_xticklabels(colonnes_correlation, rotation=45, ha="right")
+axe.set_yticks(range(len(colonnes_correlation)))
+axe.set_yticklabels(colonnes_correlation)
+
+for i in range(len(colonnes_correlation)):
+    for j in range(len(colonnes_correlation)):
+        axe.text(j, i, f"{correlations.iloc[i, j]:.2f}", ha="center", va="center", fontsize=8)
+figure.colorbar(image)
+axe.set_title("Q1 - Matrice de corrélation")
+figure.tight_layout()
+figure.savefig("resultats/figures/q1_matrice_correlation.png", dpi=150)
+plt.close(figure)
