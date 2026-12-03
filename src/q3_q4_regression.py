@@ -50,7 +50,7 @@ plt.savefig("resultats/figureS/matrice_correlation.png", dpi=300, bbox_inches='t
 # plt.show()   #Commenté pour éviter de bloquer l'exécution du reste de code 
 
 
-FORMULES = ["Essentiel", "Premium", "Confort"]
+FORMULES = ["Essentiel", "Premium"]
 CRENEAUX = ["midi", "soir", "variable", "non renseigné"]
 VARIABLES_COMPORTEMENT = ["anciennete_mois", "seances_coaching", "reclamations"]
 
@@ -83,7 +83,6 @@ def variables_explicatives(donnees):
 
 # ENTRAÎNEMENT ET ÉVALUATION DE MON PREMIER MODÈLE AVEC LES VARIABLES INSCRIPTION 
 
-
 # Modèle de prédiction ( avec les variables Inscription )
 X_inscription = variables_inscription(df)
 modele_inscription = LinearRegression().fit(X_inscription, y)
@@ -100,13 +99,17 @@ print(
     f" {rmse_inscription:.4f}"
 )
 
+intercept_1 = modele_inscription.intercept_
+print(f"intercept = {intercept_1:.2f}")
+for nom_var, pente in zip(X_inscription.columns, modele_inscription.coef_):
+  print(f"pente ({nom_var}) = {pente:.2f}")
+
 # PRÉDICTION DE NOMBRES DES VISITES POUR LES NOUVEAUX ABONNÉS ( exemple )
 
 X_exemples = variables_inscription(EXEMPLES_NOUVEAUX_ABONNES)
 EXEMPLES_NOUVEAUX_ABONNES["visites_predites_Inscription"] = modele_inscription.predict(
     X_exemples
 )
-
 
 print(
     EXEMPLES_NOUVEAUX_ABONNES[[
@@ -118,4 +121,24 @@ print(
 )
 
 
+# MODÈLE 2 avec les variables explicatives (INSCRIPTION + COMPORTEMENT )
+
+X_explicatives = variables_explicatives(df)
+modele_complet = LinearRegression().fit(X_explicatives, y)
+pred_complet = modele_complet.predict(X_explicatives)
+
+r2_complet = r2_score(y, pred_complet)
+rmse_complet = np.sqrt(mean_squared_error(y, pred_complet))
+
+
+# 3. # Affichage des métriques de performance de mon modèle 2 
+
+print(
+    f"Modèle 2 avec les variables explicatives  : R² = {r2_complet:.4f} | RMSE = {rmse_complet:.4f}"
+)
+
+intercept_2 = modele_complet.intercept_
+print(f"intercept = {intercept_2:.2f}")
+for nom_var, pente in zip(X_explicatives.columns, modele_complet.coef_):
+  print(f"pente ({nom_var}) = {pente:.2f}")
 
