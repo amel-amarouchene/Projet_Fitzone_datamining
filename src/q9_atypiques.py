@@ -64,3 +64,30 @@ stabilite = pd.DataFrame(lignes)
 print("\n--- Q9 : stabilité quand ε varie ---")
 print(stabilite)
 stabilite.to_csv("resultats/tableaux/q9_stabilite_epsilon.csv", index=False, encoding="utf-8-sig")
+
+hors_boite = pd.DataFrame(index=donnees.index)
+for colonne in variables_profil:
+    q1 = donnees[colonne].quantile(0.25)
+    q3 = donnees[colonne].quantile(0.75)
+    iqr = q3 - q1
+    hors_boite[colonne] = (donnees[colonne] < q1 - 1.5 * iqr) | (donnees[colonne] > q3 + 1.5 * iqr)
+
+print("\n--- Q9 : valeurs hors de la boîte à moustaches, colonne par colonne ---")
+print(hors_boite.sum().rename("abonnes"))
+
+
+donnees["atypique_boite"] = hors_boite.any(axis=1).astype(int)
+comparaison = pd.crosstab(donnees["atypique"], donnees["atypique_boite"],
+                          rownames=["DBSCAN"], colnames=["boîte à moustaches"])
+print("\n--- Q9 : DBSCAN contre boîte à moustaches (1 = atypique) ---")
+print(comparaison)
+comparaison.to_csv("resultats/tableaux/q9_dbscan_contre_boite.csv", encoding="utf-8-sig")
+
+figure, axe = plt.subplots(figsize=(9, 5))
+axe.boxplot(X)
+axe.set_xticklabels(variables_profil, rotation=30, ha="right")
+axe.set_ylabel("Valeur standardisée (écarts-types)")
+axe.set_title("Q9 - Boîtes à moustaches : une colonne à la fois")
+figure.tight_layout()
+figure.savefig("resultats/figures/q9_boites_a_moustaches.png", dpi=150)
+plt.close(figure)
