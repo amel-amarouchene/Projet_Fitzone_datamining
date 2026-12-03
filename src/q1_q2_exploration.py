@@ -152,3 +152,13 @@ axe.legend()
 figure.tight_layout()
 figure.savefig("resultats/figures/q2_distance_a_formule_egale.png", dpi=150)
 plt.close(figure)
+
+donnees["niveau_visites"] = pd.cut(
+    donnees["visites_par_mois"], [0, 13, 17, np.inf],
+    labels=["0-12 visites", "13-16", "17+"], right=False)
+distance_visites = donnees.pivot_table(index="niveau_visites", columns="tranche_distance",
+ values="resilie", aggfunc="mean", observed=True)
+print("\n--- Q2 : taux de résiliation par distance, à fréquentation égale ---")
+print(distance_visites.round(3))
+distance_visites.round(3).to_csv("resultats/tableaux/q2_distance_a_frequentation_egale.csv",
+     encoding="utf-8-sig")
