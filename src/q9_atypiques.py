@@ -121,3 +121,36 @@ axe.legend()
 figure.tight_layout()
 figure.savefig("resultats/figures/q9_atypiques_visites_coaching.png", dpi=150)
 plt.close(figure)
+
+donnees["marge_eur"] = donnees["prix_mensuel_eur"] - donnees["seances_coaching"] * COUT_SEANCE
+
+argent = donnees.groupby("atypique")["marge_eur"].agg(["count", "mean", "sum"])
+argent.index = ["autres_abonnes", "atypiques"]
+argent.columns = ["abonnes", "marge_moyenne_eur", "marge_totale_eur"]
+argent["marge_negative"] = [
+    ((donnees["atypique"] == 0) & (donnees["marge_eur"] < 0)).sum(),
+    ((donnees["atypique"] == 1) & (donnees["marge_eur"] < 0)).sum(),
+]
+print("\n--- Q9 : marge mensuelle (échantillon) ---")
+print(argent.round(1))
+
+
+echelle = NB_ABONNES_FITZONE / len(donnees)
+argent["abonnes_fitzone"] = (argent["abonnes"] * echelle).round()
+argent["marge_totale_fitzone_eur"] = (argent["marge_totale_eur"] * echelle).round()
+argent.round(2).to_csv("resultats/tableaux/q9_marge_atypiques.csv", encoding="utf-8-sig")
+
+marge_atypiques = argent.loc["atypiques", "marge_totale_eur"]
+print(f"\nChez FitZone : environ {argent.loc['atypiques', 'abonnes_fitzone']:.0f} abonnés atypiques, "
+      f"dont environ {argent.loc['atypiques', 'marge_negative'] * echelle:.0f} à marge négative.")
+if marge_atypiques < 0:
+    print(f"=> Oui, on perd de l'argent avec eux : environ {-marge_atypiques * echelle:.0f} €/mois, "
+          f"soit {-marge_atypiques * echelle * 12:.0f} € sur 12 mois (si l'échantillon est représentatif).")
+else:
+    print(f"=> Non, ils rapportent encore environ {marge_atypiques * echelle:.0f} €/mois au total.")
+
+print(f"Attention : {argent['marge_negative'].sum()} abonnés de l'échantillon ont une marge négative, "
+      f"et seulement {argent.loc['atypiques', 'marge_negative']} sont atypiques. "
+      "Le problème vient du coaching, pas seulement des atypiques.")
+
+print("\nTerminé : tableaux dans resultats/tableaux/, figures dans resultats/figures/")
