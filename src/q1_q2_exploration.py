@@ -129,3 +129,26 @@ axe.set_title("Q1 - Matrice de corrélation")
 figure.tight_layout()
 figure.savefig("resultats/figures/q1_matrice_correlation.png", dpi=150)
 plt.close(figure)
+
+par_distance = taux_par_groupe("tranche_distance")
+print("\n--- Q2 : taux de résiliation par tranche de distance ---")
+print(par_distance.round(3))
+
+
+distance_formule = donnees.pivot_table(index="tranche_distance", columns="formule",
+values="resilie", aggfunc="mean", observed=True)
+print("\n--- Q2 : taux de résiliation par distance, à formule égale ---")
+print(distance_formule.round(3))
+distance_formule.round(3).to_csv("resultats/tableaux/q2_distance_a_formule_egale.csv",
+encoding="utf-8-sig")
+
+figure, axe = plt.subplots(figsize=(9, 5))
+distance_formule.mul(100).plot(kind="bar", ax=axe)
+axe.axhline(taux_global * 100, color="red", linestyle="--", label="taux global")
+axe.set_ylabel("Résiliations (%)")
+axe.set_xlabel("Distance domicile-salle (km)")
+axe.set_title("Q2 - Résiliation selon la distance, à formule égale")
+axe.legend()
+figure.tight_layout()
+figure.savefig("resultats/figures/q2_distance_a_formule_egale.png", dpi=150)
+plt.close(figure)
