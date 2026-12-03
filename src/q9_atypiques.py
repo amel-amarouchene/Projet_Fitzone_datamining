@@ -41,3 +41,11 @@ axe.legend()
 figure.tight_layout()
 figure.savefig("resultats/figures/q9_choix_epsilon.png", dpi=150)
 plt.close(figure)
+
+etiquettes = DBSCAN(eps=EPS, min_samples=MIN_PTS).fit_predict(X)
+
+donnees["atypique"] = (etiquettes == -1).astype(int)
+nb_atypiques = donnees["atypique"].sum()
+print("\n--- Q9 : résultat de DBSCAN ---")
+print(pd.Series(etiquettes).value_counts().rename("abonnes"))
+print(f"Abonnés atypiques : {nb_atypiques} sur {len(donnees)} ({nb_atypiques / len(donnees):.1%})")
