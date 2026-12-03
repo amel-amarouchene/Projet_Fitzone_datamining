@@ -59,21 +59,25 @@ EXEMPLES_NOUVEAUX_ABONNES = pd.DataFrame([
     {"formule": "Premium", "creneau_habituel": "soir", "distance_km": 2},
 ])
 
-# Variables inscription :
-"""Ce qu'on connaît le jour de la signature : formule, créneau, distance."""
+# Ajout des variables_inscription et variables_explicatives :
 
-X_inscription = pd.DataFrame(index=df.index)
-creneaux_df = df["creneau_habituel"].fillna("non renseigné")
+def variables_inscription(donnees):
+    
+    variables = pd.DataFrame(index=donnees.index)
+    for formule in FORMULES:
+        variables[f"formule_{formule}"] = (donnees["formule"] == formule).astype(int)
+    for creneau in CRENEAUX:
+        variables[f"creneau_{creneau}"] = (donnees["creneau_habituel"] == creneau).astype(int)
+    variables["distance_km"] = donnees["distance_km"]
+    return variables
 
-for formule in FORMULES:
-    X_inscription[f"formule_{formule}"] = (df["formule"] == formule).astype(int)
 
-for creneau in CRENEAUX:
-    X_inscription[f"creneau_{creneau}"] = (creneaux_df == creneau).astype(int)
+def variables_explicatives(donnees):
+    
+    variables = variables_inscription(donnees)
+    for colonne in VARIABLES_COMPORTEMENT:
+        variables[colonne] = donnees[colonne]
+    return variables
 
-if "distance_domicile_m" in df.columns:
-    X_inscription["distance_km"] = df["distance_domicile_m"] / 1000.0
-elif "distance_km" in df.columns:
-    X_inscription["distance_km"] = df["distance_km"]
 
 
