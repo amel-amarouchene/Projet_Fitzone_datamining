@@ -34,11 +34,6 @@ moyennes.round(2).to_csv("resultats/tableaux/q1_moyennes_partants_restants.csv",
  encoding="utf-8-sig")
 
 def taux_par_groupe(colonne):
-    """Taux de résiliation et nombre d'abonnés pour chaque valeur d'une colonne.
-
-    observed=True : on ne garde que les tranches qui contiennent des abonnés.
-    On garde le nombre d'abonnés pour ne pas tirer de conclusion sur 5 personnes.
-    """
     return donnees.groupby(colonne, observed=True).agg(
         taux_resiliation=("resilie", "mean"),
         abonnes=("resilie", "count"),
@@ -162,3 +157,54 @@ print("\n--- Q2 : taux de résiliation par distance, à fréquentation égale --
 print(distance_visites.round(3))
 distance_visites.round(3).to_csv("resultats/tableaux/q2_distance_a_frequentation_egale.csv",
      encoding="utf-8-sig")
+
+donnees["formule_essentiel"] = (donnees["formule"] == "Essentiel").astype(int)
+donnees["formule_premium"] = (donnees["formule"] == "Premium").astype(int)
+
+toutes_les_variables = ["anciennete_mois", "visites_par_mois", "seances_coaching",
+                        "reclamations", "distance_km", "formule_essentiel", "formule_premium"]
+sans_distance = [v for v in toutes_les_variables if v != "distance_km"]
+
+jeux_de_variables = {
+    "distance seule": ["distance_km"],
+    "toutes les variables": toutes_les_variables,
+    "toutes sauf la distance": sans_distance,
+}
+
+K = 31
+cible = donnees["resilie"]
+
+validation = StratifiedKFold(n_splits=5, shuffle=True, random_state=42)
+
+lignes = []
+for nom, variables in jeux_de_variables.items():
+    modele = make_pipeline(StandardScaler(), KNeighborsClassifier(n_neighbors=K))
+    scores = cross_val_score(modele, donnees[variables], cible,
+                             cv=validation, scoring="roc_auc")
+    lignes.append({"variables": nom, "auc_moyenne": scores.mean(), "ecart_type": scores.std()})
+
+resultats_auc = pd.DataFrame(lignes).set_index("variables")
+print(f"\n--- Q2 : AUC du kNN (k={K}), validation croisée en 5 tours ---")
+print(resultats_auc.round(3))
+resultats_auc.round(3).to_csv("resultats/tableaux/q2_auc_knn.csv", encoding="utf-8-sig")
+
+perte = (resultats_auc.loc["toutes les variables", "auc_moyenne"]
+         - resultats_auc.loc["toutes sauf la distance", "auc_moyenne"])
+ecart_type = resultats_auc.loc["toutes les variables", "ecart_type"]
+print(f"AUC perdue en retirant la distance : {perte:.3f} (écart-type : {ecart_type:.3f})")
+if perte < ecart_type:
+    print("=> Perte plus petite que l'écart-type : la distance n'apporte rien de significatif.")
+else:
+    print("=> Perte plus grande que l'écart-type : la distance apporte une vraie information.")
+
+figure, axe = plt.subplots(figsize=(8, 5))
+axe.bar(resultats_auc.index, resultats_auc["auc_moyenne"],
+        yerr=resultats_auc["ecart_type"], capsize=8, color="steelblue")
+axe.axhline(0.5, color="red", linestyle="--", label="hasard (AUC = 0,5)")
+axe.set_ylim(0.4, 1)
+axe.set_ylabel("AUC (moyenne ± écart-type)")
+axe.set_title(f"Q2 - Ce que la distance apporte au kNN (k={K})")
+axe.legend()
+figure.tight_layout()
+figure.savefig("resultats/figures/q2_auc_knn.png", dpi=150)
+plt.close(figure)
