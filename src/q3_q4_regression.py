@@ -83,19 +83,26 @@ def variables_explicatives(donnees):
 
 # ENTRAÎNEMENT ET ÉVALUATION DE MON PREMIER MODÈLE AVEC LES VARIABLES INSCRIPTION 
 
-# Modèle de prédiction ( avec les variables Inscription )
+#   MODÈLE 1 avec les variables inscription
 X_inscription = variables_inscription(df)
-modele_inscription = LinearRegression().fit(X_inscription, y)
-pred_inscription = modele_inscription.predict(X_inscription)
 
-r2_inscription = r2_score(y, pred_inscription)
-rmse_inscription = np.sqrt(mean_squared_error(y, pred_inscription))
+# Découpage 70/30 
+X_inscr_train, X_inscr_test, y_train, y_test = train_test_split(
+    X_inscription, y, test_size=0.3, random_state=42
+)
 
+# Entraînement sur les 70% du mes données
+modele_inscription = LinearRegression().fit(X_inscr_train, y_train)
 
-# Affichage des métriques de performance de mon modèle 
+# Prédiction sur les 30% de Test
+pred_inscription = modele_inscription.predict(X_inscr_test)
+
+# Métriques de performance évaluées sur la partie test 
+r2_inscription = r2_score(y_test, pred_inscription)
+rmse_inscription = np.sqrt(mean_squared_error(y_test, pred_inscription))
 
 print(
-    f"Modèle Inscription : R² = {r2_inscription:.4f} | RMSE ="
+    f"Modèle Inscription (Test) : R² = {r2_inscription:.4f} | RMSE ="
     f" {rmse_inscription:.4f}"
 )
 
@@ -121,24 +128,25 @@ print(
 )
 
 
-# MODÈLE 2 avec les variables explicatives (INSCRIPTION + COMPORTEMENT )
-
-X_explicatives = variables_explicatives(df)
-modele_complet = LinearRegression().fit(X_explicatives, y)
-pred_complet = modele_complet.predict(X_explicatives)
-
-r2_complet = r2_score(y, pred_complet)
-rmse_complet = np.sqrt(mean_squared_error(y, pred_complet))
-
-
-# 3. # Affichage des métriques de performance de mon modèle 2 
-
-print(
-    f"Modèle 2 avec les variables explicatives  : R² = {r2_complet:.4f} | RMSE = {rmse_complet:.4f}"
+# MODÈLE 2 avec les valeurs explicatives (Inscription + Comportement) 
+X_explicatif = variables_explicatives(df)
+X_expl_train, X_expl_test, y_train, y_test = train_test_split(
+    X_explicatif, y, test_size=0.3, random_state=42
 )
 
-intercept_2 = modele_complet.intercept_
-print(f"intercept = {intercept_2:.2f}")
-for nom_var, pente in zip(X_explicatives.columns, modele_complet.coef_):
-  print(f"pente ({nom_var}) = {pente:.2f}")
+modele_explicatif = LinearRegression().fit(X_expl_train, y_train)
+pred_explicatif = modele_explicatif.predict(X_expl_test)
 
+# Métriques du Modèle 2
+r2_explicatif = r2_score(y_test, pred_explicatif)
+rmse_explicatif = np.sqrt(mean_squared_error(y_test, pred_explicatif))
+
+print(
+    f"Modèle Explicatif (Test) : R² = {r2_explicatif:.4f} | RMSE ="
+    f" {rmse_explicatif:.4f}"
+)
+
+intercept_2 = modele_explicatif.intercept_
+print(f"intercept = {intercept_2:.2f}")
+for nom_var, pente in zip(X_explicatif.columns, modele_explicatif.coef_):
+  print(f"pente ({nom_var}) = {pente:.2f}")
