@@ -190,7 +190,7 @@ def rechercher_k(X_train, y_train):
     print("Meilleure AUC moyenne :",
           round(moyennes_auc[indice_max], 3))
 
-    k_retenu = 51
+    k_retenu = 31
 
     print("Valeur de k retenue :", k_retenu)
 
