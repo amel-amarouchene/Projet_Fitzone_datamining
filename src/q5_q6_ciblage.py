@@ -515,6 +515,110 @@ def analyser_economie_q5(donnees, resultats_q5):
     return gain_knn, gain_hasard, gain_supplementaire
 
 
+def analyser_economie_q6(donnees, resultats_q5, resultats_q6):
+
+    nombre_contrats = 400
+
+    # Memes hypotheses economiques que la Q5
+    taux_reussite = 0.30
+    cout_appel = 5
+    mois_fidelisation = 6
+
+    prix_moyen = donnees["prix_mensuel_eur"].mean()
+
+    appels_q5 = round(nombre_contrats * 0.20)
+    appels_q6 = round(nombre_contrats * 0.40)
+
+    precision_q5 = precision_score(
+        resultats_q5["resilie"],
+        resultats_q5["appel"]
+    )
+
+    precision_q6 = precision_score(
+        resultats_q6["resilie"],
+        resultats_q6["appel"]
+    )
+
+    detectes_q5 = appels_q5 * precision_q5
+
+    detectes_q6 = appels_q6 * precision_q6
+
+    appels_supplementaires = appels_q6 - appels_q5
+
+    detectes_supplementaires = detectes_q6 - detectes_q5
+
+    fidelises_q6 = detectes_q6 * taux_reussite
+
+    fidelises_supplementaires = (
+        detectes_supplementaires * taux_reussite
+    )
+
+    cout_total_q6 = appels_q6 * cout_appel
+
+    cout_supplementaire = (
+        appels_supplementaires * cout_appel
+    )
+
+    ca_q6 = (
+        fidelises_q6 * prix_moyen * mois_fidelisation
+    )
+
+    ca_supplementaire = (
+        fidelises_supplementaires
+        * prix_moyen * mois_fidelisation
+    )
+
+    gain_q6 = ca_q6 - cout_total_q6
+
+    gain_marginal = ca_supplementaire - cout_supplementaire
+
+    print("Analyse economique Q6 :")
+
+    print("Nombre total d'appels :", appels_q6)
+
+    print("Nombre d'appels supplementaires :",
+          appels_supplementaires)
+
+    print("Resiliants detectes en Q6 :",
+          round(detectes_q6, 2))
+
+    print("Resiliants supplementaires detectes :",
+          round(detectes_supplementaires, 2))
+
+    print("Abonnes fidelises en Q6 :",
+          round(fidelises_q6, 2))
+
+    print("Abonnes supplementaires fidelises :",
+          round(fidelises_supplementaires, 2))
+
+    print("Cout total Q6 (euros) :",
+          cout_total_q6)
+
+    print("Cout des appels supplementaires (euros) :",
+          cout_supplementaire)
+
+    print("CA conserve Q6 (euros) :",
+          round(ca_q6, 2))
+
+    print("CA supplementaire conserve (euros) :",
+          round(ca_supplementaire, 2))
+
+    print("Gain Q6 apres cout des appels (euros) :",
+          round(gain_q6, 2))
+
+    print("Gain marginal des 80 appels (euros) :",
+          round(gain_marginal, 2))
+
+    if gain_marginal > 0:
+        print("Les appels supplementaires sont interessants")
+    elif gain_marginal == 0:
+        print("Les appels supplementaires atteignent l'equilibre")
+    else:
+        print("Les appels supplementaires ne sont pas rentables")
+
+    return gain_q6, gain_marginal
+
+
 if __name__ == "__main__":
     donnees = charger_et_nettoyer()
 
@@ -549,4 +653,7 @@ if __name__ == "__main__":
     )
     gain_knn, gain_hasard, gain_supplementaire = analyser_economie_q5(
         donnees, resultats_q5
+    )
+    gain_q6, gain_marginal = analyser_economie_q6(
+        donnees, resultats_q5, resultats_q6
     )
