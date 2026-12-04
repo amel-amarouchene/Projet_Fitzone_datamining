@@ -254,12 +254,64 @@ def evaluer_ciblage(X_test, y_test, probabilites, taux_ciblage):
     return resultats
 
 
+def comparer_ciblages(resultats_q5, resultats_q6):
+
+    appels_q5 = resultats_q5["appel"].sum()
+    appels_q6 = resultats_q6["appel"].sum()
+
+    detectes_q5 = resultats_q5.loc[
+        resultats_q5["appel"] == 1, "resilie"
+    ].sum()
+
+    detectes_q6 = resultats_q6.loc[
+        resultats_q6["appel"] == 1, "resilie"
+    ].sum()
+
+    appels_supplementaires = appels_q6 - appels_q5
+
+    resiliants_supplementaires = detectes_q6 - detectes_q5
+
+    precision_supplementaire = (
+        resiliants_supplementaires / appels_supplementaires
+    )
+
+    multiplicateur_detection = detectes_q6 / detectes_q5
+
+    augmentation_detection = (
+        (detectes_q6 - detectes_q5) / detectes_q5
+    ) * 100
+
+    print("Comparaison Q5 et Q6 :")
+
+    print("Appels supplementaires :",
+          appels_supplementaires)
+
+    print("Resiliants detectes en Q5 :", detectes_q5)
+
+    print("Resiliants detectes en Q6 :", detectes_q6)
+
+    print("Resiliants supplementaires detectes :",
+          resiliants_supplementaires)
+
+    print("Precision des appels supplementaires (%) :",
+          round(precision_supplementaire * 100, 2))
+
+    print("Multiplicateur de detection :",
+          round(multiplicateur_detection, 2))
+
+    print("Augmentation de la detection (%) :",
+          round(augmentation_detection, 2))
+
+
 
 
 if __name__ == "__main__":
     donnees = charger_et_nettoyer()
+
     verifier_donnees(donnees)
+
     X, y = selectionner_variables(donnees)
+
     X_train, X_test, y_train, y_test = separer_donnees(X, y)
 
     valeurs_k, moyennes_auc, ecarts_types, k_retenu = rechercher_k(
@@ -276,6 +328,8 @@ if __name__ == "__main__":
         X_test, y_test, probabilites, 0.20
     )
 
+    resultats_q6 = evaluer_ciblage(
+        X_test, y_test, probabilites, 0.40
+    )
 
-
-
+    comparer_ciblages(resultats_q5, resultats_q6)
