@@ -15,12 +15,13 @@ df = charger_et_nettoyer()
 # Variable cible (y)
 y = df['visites_par_mois']
 
-## 2. Colonnes numériques 
+##  Colonnes numériques 
 cols_abonnes = [
     'visites_par_mois',
     'seances_coaching',
     'prix_mensuel_eur',
     'anciennete_mois',
+    "prix_mensuel_eur",
     'reclamations',
     'distance_domicile_m'
 ]
@@ -150,6 +151,17 @@ intercept_2 = modele_explicatif.intercept_
 print(f"intercept = {intercept_2:.2f}")
 for nom_var, pente in zip(X_explicatif.columns, modele_explicatif.coef_):
   print(f"pente ({nom_var}) = {pente:.2f}")
+
+
+"Montre que le prix est fixé par la formule, donc inutile dans le modèle."
+tableau_prix = (
+    df.groupby("formule")["prix_mensuel_eur"]
+    .agg(["min", "mean", "max"])
+    .round(1)
+)
+tableau_prix.to_csv(
+    "resultats/tableaux/q3_prix_par_formule.csv", encoding="utf-8-sig"
+)
 
 # Résidus = réel - prévu 
 res1 = y_test - pred_inscription
