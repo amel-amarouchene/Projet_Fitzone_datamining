@@ -1,3 +1,4 @@
+import numpy as np
 import pandas as pd
 from src.chargement import charger_et_nettoyer
 from sklearn.model_selection import train_test_split, cross_val_score, StratifiedKFold
@@ -303,6 +304,126 @@ def comparer_ciblages(resultats_q5, resultats_q6):
           round(augmentation_detection, 2))
 
 
+def verifier_stabilite(X_train, y_train, k_retenu):
+
+    cv = StratifiedKFold(5, shuffle=True, random_state=42)
+
+    mesures = []
+
+    for numero, (indices_train, indices_val) in enumerate(
+        cv.split(X_train, y_train), start=1
+    ):
+
+        X_apprentissage = X_train.iloc[indices_train]
+        y_apprentissage = y_train.iloc[indices_train]
+
+        X_validation = X_train.iloc[indices_val]
+        y_validation = y_train.iloc[indices_val]
+
+        modele = construire_modele(k_retenu)
+
+        modele.fit(X_apprentissage, y_apprentissage)
+
+        probabilites = modele.predict_proba(X_validation)[:, 1]
+
+        print("Fold :", numero)
+
+        for taux in [0.20, 0.40]:
+
+            resultats = evaluer_ciblage(
+                X_validation, y_validation,
+                probabilites, taux
+            )
+
+            nombre_appels = resultats["appel"].sum()
+
+            detectes = resultats.loc[
+                resultats["appel"] == 1, "resilie"
+            ].sum()
+
+            precision = precision_score(
+                resultats["resilie"], resultats["appel"]
+            )
+
+            rappel = recall_score(
+                resultats["resilie"], resultats["appel"]
+            )
+
+            hasard = nombre_appels * y_validation.mean()
+
+            multiplicateur = detectes / hasard
+
+            mesures.append({
+                "fold": numero,
+                "taux_ciblage": taux,
+                "appels": nombre_appels,
+                "detectes": detectes,
+                "precision": precision,
+                "rappel": rappel,
+                "multiplicateur": multiplicateur
+            })
+
+    tableau = pd.DataFrame(mesures)
+
+    print("Resultats des cinq folds :")
+    print(tableau)
+
+    for taux in [0.20, 0.40]:
+
+        selection = tableau[tableau["taux_ciblage"] == taux]
+
+        print("Stabilite du ciblage a", taux * 100, "%")
+
+        for colonne in ["precision", "rappel", "multiplicateur"]:
+
+            moyenne = np.mean(selection[colonne])
+            ecart_type = np.std(selection[colonne])
+
+            print(colonne,
+                  "Moyenne :", round(moyenne, 3),
+                  "Ecart-type :", round(ecart_type, 3))
+
+    multiplicateurs_q6_q5 = []
+    gains_supplementaires = []
+
+    for numero in range(1, 6):
+
+        selection = tableau[tableau["fold"] == numero]
+
+        detectes_q5 = selection.loc[
+            selection["taux_ciblage"] == 0.20,
+            "detectes"
+        ].iloc[0]
+
+        detectes_q6 = selection.loc[
+            selection["taux_ciblage"] == 0.40,
+            "detectes"
+        ].iloc[0]
+
+        multiplicateurs_q6_q5.append(
+            detectes_q6 / detectes_q5
+        )
+
+        gains_supplementaires.append(
+            detectes_q6 - detectes_q5
+        )
+
+    print("Stabilite du doublement des appels :")
+
+    print("Multiplicateur Q6/Q5 moyen :",
+          round(np.mean(multiplicateurs_q6_q5), 3))
+
+    print("Ecart-type du multiplicateur Q6/Q5 :",
+          round(np.std(multiplicateurs_q6_q5), 3))
+
+    print("Gain supplementaire moyen :",
+          round(np.mean(gains_supplementaires), 3))
+
+    print("Ecart-type du gain supplementaire :",
+          round(np.std(gains_supplementaires), 3))
+
+    return tableau
+
 
 
 if __name__ == "__main__":
@@ -333,3 +454,7 @@ if __name__ == "__main__":
     )
 
     comparer_ciblages(resultats_q5, resultats_q6)
+    
+    tableau_stabilite = verifier_stabilite(
+        X_train, y_train, k_retenu
+    )
