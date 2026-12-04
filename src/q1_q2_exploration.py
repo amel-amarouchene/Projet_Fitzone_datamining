@@ -243,6 +243,14 @@ ic_bas, ic_haut = perte - marge, perte + marge
 print(f"AUC perdue en retirant la distance : {perte:.3f}")
 print(f"IC 95 % apparié de la perte : [{ic_bas:.3f}, {ic_haut:.3f}]")
 print(f"Test t apparié sur les 5 plis : t={stat_t:.3f}, p={p_value:.4f}")
+# Règle de l'organisation : si retirer la distance fait perdre moins que l'écart-type,
+# la différence n'est pas significative.
+ecart_type = float(resultats_auc.loc["toutes les variables", "ecart_type"])
+print(f"Écart-type de l'AUC (toutes les variables) : {ecart_type:.3f}")
+if perte < ecart_type:
+    print("=> Perte plus petite que l'écart-type : la distance n'apporte rien de significatif.")
+else:
+    print("=> Perte plus grande que l'écart-type : la distance apporte une vraie information.")
 pd.DataFrame({
     "pli": [1, 2, 3, 4, 5],
     "auc_avec_distance": auc_avec_distance,
