@@ -3,6 +3,7 @@ import os
 import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
+from scipy.stats import chi2_contingency, fisher_exact, norm, t as student_t, ttest_ind, ttest_rel
 from sklearn.model_selection import StratifiedKFold, cross_val_score
 from sklearn.neighbors import KNeighborsClassifier
 from sklearn.pipeline import make_pipeline
@@ -18,6 +19,17 @@ print("Nombre d'abonnés après nettoyage :", len(donnees))
 
 taux_global = donnees["resilie"].mean()
 print(f"Taux de résiliation global : {taux_global:.1%}")
+
+def intervalle_wilson(partants, abonnes, niveau=0.95):
+    """Intervalle de confiance de Wilson pour une proportion."""
+    proportion = partants / abonnes
+    if abonnes == 0:
+        return 0.0, 0.0
+    z = norm.ppf((1 + niveau) / 2)
+    denominateur = 1 + z * z / abonnes
+    centre = (proportion + z * z / (2 * abonnes)) / denominateur
+    demi_largeur = z * np.sqrt(proportion * (1 - proportion) / abonnes + z * z / (4 * abonnes * abonnes)) / denominateur
+    return max(0.0, centre - demi_largeur), min(1.0, centre + demi_largeur)
 
 colonnes_numeriques = [
     "anciennete_mois", "prix_mensuel_eur", "distance_km",
@@ -78,6 +90,22 @@ ecart_soir = (taux_soir - taux_global) * 100
 print(f"\nSoir : {taux_soir:.1%} de résiliation contre {taux_global:.1%} en moyenne "
       f"({ecart_soir:+.1f} points)")
 
+effectifs_creneau = donnees.groupby("creneau_habituel", observed=True)["resilie"].agg(["sum", "count"])
+effectifs_creneau["reste"] = effectifs_creneau["count"] - effectifs_creneau["sum"]
+contingence_creneau = effectifs_creneau[["sum", "reste"]].values
+chi2_creneau, p_creneau, ddl_creneau, _ = chi2_contingency(contingence_creneau)
+nb_soir = par_creneau.loc["soir", "abonnes"]
+nb_restants_soir = nb_soir - par_creneau.loc["soir", "taux_resiliation"] * nb_soir
+borne_bas, borne_haut = intervalle_wilson(
+    round(par_creneau.loc["soir", "taux_resiliation"] * nb_soir), int(nb_soir))
+print(f"IC 95 % du taux du soir : [{borne_bas:.1%}, {borne_haut:.1%}]")
+print(f"Test chi-deux entre les créneaux : chi2={chi2_creneau:.2f}, ddl={ddl_creneau}, p={p_creneau:.4f}")
+
+soir = donnees["creneau_habituel"].eq("soir")
+contingence_soir = pd.crosstab(soir, donnees["resilie"])
+_, p_soir = fisher_exact(contingence_soir.values)
+print(f"Test soir contre les autres créneaux : p={p_soir:.4f}")
+
 
 creneau_formule = donnees.pivot_table(index="creneau_habituel", columns="formule",
                                       values="resilie", aggfunc="mean")
@@ -94,6 +122,19 @@ print("\n--- Q1 : prix moyen des restants et des partants, à formule égale ---
 print(prix_formule.round(2))
 prix_formule.round(2).to_csv("resultats/tableaux/q1_prix_a_formule_egale.csv",
  encoding="utf-8-sig")
+
+tests_prix = []
+for formule in donnees["formule"].dropna().unique():
+    reste = donnees[(donnees["formule"] == formule) & (donnees["resilie"] == 0)]["prix_mensuel_eur"]
+    part = donnees[(donnees["formule"] == formule) & (donnees["resilie"] == 1)]["prix_mensuel_eur"]
+    stat, p_valeur = ttest_ind(reste, part, equal_var=False)
+    tests_prix.append({"formule": formule, "stat_t": stat, "p_valeur": p_valeur,
+                       "n_restants": len(reste), "n_partants": len(part)})
+tests_prix = pd.DataFrame(tests_prix).set_index("formule")
+print("\n--- Q1 : tests Welch du prix, à formule égale ---")
+print(tests_prix.round(4))
+tests_prix.round(4).to_csv("resultats/tableaux/q1_tests_prix_a_formule_egale.csv",
+                           encoding="utf-8-sig")
 
 colonnes_correlation = colonnes_numeriques + ["resilie"]
 correlations = donnees[colonnes_correlation].corr()
@@ -181,21 +222,34 @@ for nom, variables in jeux_de_variables.items():
     modele = make_pipeline(StandardScaler(), KNeighborsClassifier(n_neighbors=K))
     scores = cross_val_score(modele, donnees[variables], cible,
                              cv=validation, scoring="roc_auc")
-    lignes.append({"variables": nom, "auc_moyenne": scores.mean(), "ecart_type": scores.std()})
+    lignes.append({"variables": nom, "auc_moyenne": scores.mean(),
+                   "ecart_type": scores.std(), "scores_5_plis": scores})
 
 resultats_auc = pd.DataFrame(lignes).set_index("variables")
 print(f"\n AUC du kNN (k={K}), validation croisée en 5 tours ---")
 print(resultats_auc.round(3))
-resultats_auc.round(3).to_csv("resultats/tableaux/q2_auc_knn.csv", encoding="utf-8-sig")
+resultats_export = resultats_auc.drop(columns="scores_5_plis").round(3)
+resultats_export.to_csv("resultats/tableaux/q2_auc_knn.csv", encoding="utf-8-sig")
 
-perte = (resultats_auc.loc["toutes les variables", "auc_moyenne"]
-         - resultats_auc.loc["toutes sauf la distance", "auc_moyenne"])
-ecart_type = resultats_auc.loc["toutes les variables", "ecart_type"]
-print(f"AUC perdue en retirant la distance : {perte:.3f} (écart-type : {ecart_type:.3f})")
-if perte < ecart_type:
-    print("=> Perte plus petite que l'écart-type : la distance n'apporte rien de significatif.")
-else:
-    print("=> Perte plus grande que l'écart-type : la distance apporte une vraie information.")
+auc_avec_distance = resultats_auc.loc["toutes les variables", "scores_5_plis"]
+auc_sans_distance = resultats_auc.loc["toutes sauf la distance", "scores_5_plis"]
+diffs_5_plis = auc_avec_distance - auc_sans_distance
+perte = diffs_5_plis.mean()
+stat_t, p_value = ttest_rel(auc_avec_distance, auc_sans_distance)
+degre_liberte = len(diffs_5_plis) - 1
+t_critique = student_t.ppf(0.975, df=degre_liberte)
+marge = t_critique * diffs_5_plis.std(ddof=1) / np.sqrt(len(diffs_5_plis))
+ic_bas, ic_haut = perte - marge, perte + marge
+print(f"AUC perdue en retirant la distance : {perte:.3f}")
+print(f"IC 95 % apparié de la perte : [{ic_bas:.3f}, {ic_haut:.3f}]")
+print(f"Test t apparié sur les 5 plis : t={stat_t:.3f}, p={p_value:.4f}")
+pd.DataFrame({
+    "pli": [1, 2, 3, 4, 5],
+    "auc_avec_distance": auc_avec_distance,
+    "auc_sans_distance": auc_sans_distance,
+    "difference": diffs_5_plis,
+}).to_csv("resultats/tableaux/q2_auc_knn_scores_par_plis.csv",
+          index=False, encoding="utf-8-sig")
 
 figure, axe = plt.subplots(figsize=(8, 5))
 axe.bar(resultats_auc.index, resultats_auc["auc_moyenne"],
