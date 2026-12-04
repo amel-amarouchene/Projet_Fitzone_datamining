@@ -1,3 +1,4 @@
+import os
 import numpy as np
 import pandas as pd
 from src.chargement import charger_et_nettoyer
@@ -699,6 +700,124 @@ def analyser_profils(resultats_q5):
     return tableau_profils, tableau_formules, tableau_creneaux
 
 
+def exporter_tableaux(
+    valeurs_k, moyennes_auc, ecarts_types,
+    resultats_q5, resultats_q6, tableau_stabilite,
+    gain_knn, gain_hasard, gain_supplementaire,
+    gain_q6, gain_marginal,
+    tableau_profils, tableau_formules, tableau_creneaux
+):
+
+    dossier = "resultats/tableaux"
+
+    os.makedirs(dossier, exist_ok=True)
+
+    # Tableau des AUC selon k
+
+    tableau_auc = pd.DataFrame({
+        "k": valeurs_k,
+        "AUC moyenne": moyennes_auc,
+        "Ecart-type": ecarts_types
+    })
+
+    tableau_auc.round(3).to_csv(
+        dossier + "/q5_auc_selon_k.csv",
+        index=False
+    )
+
+    # Tableau comparatif Q5 et Q6
+
+    mesures = []
+
+    for taux, resultats in [
+        (0.20, resultats_q5),
+        (0.40, resultats_q6)
+    ]:
+
+        appels = resultats["appel"].sum()
+
+        detectes = resultats.loc[
+            resultats["appel"] == 1, "resilie"
+        ].sum()
+
+        precision = precision_score(
+            resultats["resilie"],
+            resultats["appel"]
+        )
+
+        rappel = recall_score(
+            resultats["resilie"],
+            resultats["appel"]
+        )
+
+        hasard = appels * resultats["resilie"].mean()
+
+        mesures.append({
+            "Taux ciblage (%)": taux * 100,
+            "Nombre appels": appels,
+            "Resiliants detectes": detectes,
+            "Precision (%)": precision * 100,
+            "Rappel (%)": rappel * 100,
+            "Detection hasard": hasard,
+            "Gain detection": detectes - hasard,
+            "Multiplicateur": detectes / hasard
+        })
+
+    tableau_comparaison = pd.DataFrame(mesures)
+
+    tableau_comparaison.round(2).to_csv(
+        dossier + "/q5_q6_comparaison.csv",
+        index=False
+    )
+
+    # Tableau de validation croisee
+
+    tableau_stabilite.round(4).to_csv(
+        dossier + "/q5_q6_validation_croisee.csv",
+        index=False
+    )
+
+    # Tableau des resultats economiques
+
+    tableau_economie = pd.DataFrame({
+        "Indicateur": [
+            "Gain Q5 kNN",
+            "Gain Q5 hasard",
+            "Gain supplementaire Q5",
+            "Gain total Q6",
+            "Gain marginal Q6"
+        ],
+        "Montant euros": [
+            gain_knn,
+            gain_hasard,
+            gain_supplementaire,
+            gain_q6,
+            gain_marginal
+        ]
+    })
+
+    tableau_economie.round(2).to_csv(
+        dossier + "/q5_q6_economie.csv",
+        index=False
+    )
+
+    # Tableaux des profils
+
+    tableau_profils.round(2).to_csv(
+        dossier + "/q5_profils_numeriques.csv"
+    )
+
+    tableau_formules.round(2).to_csv(
+        dossier + "/q5_profils_formules.csv"
+    )
+
+    tableau_creneaux.round(2).to_csv(
+        dossier + "/q5_profils_creneaux.csv"
+    )
+
+    print("Les sept tableaux CSV ont ete enregistres.")
+
+
 
 if __name__ == "__main__":
     donnees = charger_et_nettoyer()
@@ -740,4 +859,11 @@ if __name__ == "__main__":
     )
     tableau_profils, tableau_formules, tableau_creneaux = analyser_profils(
         resultats_q5
+    )
+    exporter_tableaux(
+        valeurs_k, moyennes_auc, ecarts_types,
+        resultats_q5, resultats_q6, tableau_stabilite,
+        gain_knn, gain_hasard, gain_supplementaire,
+        gain_q6, gain_marginal,
+        tableau_profils, tableau_formules, tableau_creneaux
     )
