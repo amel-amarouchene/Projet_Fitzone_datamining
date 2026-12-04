@@ -21,7 +21,6 @@ cols_abonnes = [
     'seances_coaching',
     'prix_mensuel_eur',
     'anciennete_mois',
-    "prix_mensuel_eur",
     'reclamations',
     'distance_domicile_m'
 ]
@@ -64,7 +63,7 @@ EXEMPLES_NOUVEAUX_ABONNES = pd.DataFrame([
 # Ajout des variables_inscription et variables_explicatives :
 
 def variables_inscription(donnees):
-    
+    " Ce qu'on connaît le jour de l'inscription : formule, créneau, distance."
     variables = pd.DataFrame(index=donnees.index)
     for formule in FORMULES:
         variables[f"formule_{formule}"] = (donnees["formule"] == formule).astype(int)
@@ -75,7 +74,7 @@ def variables_inscription(donnees):
 
 
 def variables_explicatives(donnees):
-    
+    " Variables de l'inscription + ce qu'on sait du comportement de l'abonné (variables comportement)."
     variables = variables_inscription(donnees)
     for colonne in VARIABLES_COMPORTEMENT:
         variables[colonne] = donnees[colonne]
@@ -153,7 +152,7 @@ for nom_var, pente in zip(X_explicatif.columns, modele_explicatif.coef_):
   print(f"pente ({nom_var}) = {pente:.2f}")
 
 
-"Montre que le prix est fixé par la formule, donc inutile dans le modèle."
+# Montre que le prix est fixé par la formule, donc inutile dans le modèle."
 tableau_prix = (
     df.groupby("formule")["prix_mensuel_eur"]
     .agg(["min", "mean", "max"])
@@ -192,6 +191,8 @@ metr = pd.DataFrame({
 metr.to_csv("resultats/tableaux/q3_q4_metriques.csv", encoding="utf-8-sig")
 
  # Apport des variables : R² perdu 
+" on compare le R² avec et sans la variable. Plus la perte est grande, plus la fréquentation dépend de cette variable."
+
 groupes = {
     "seances_coaching": ["seances_coaching"],
     "distance_km": ["distance_km"],
@@ -210,7 +211,7 @@ for nom, colonnes in groupes.items():
 apport = pd.Series(apport, name="r2_perdu_si_retiree").sort_values(ascending=False).round(3)
 apport.to_csv("resultats/tableaux/q4_apport_des_variables.csv", encoding="utf-8-sig")
 
-# 3. Marges d'erreur pour le modèle 2
+# Marges d'erreur à 95 % (modèles 1 et 2)
 bas1, haut1 = np.percentile(res1, [2.5, 97.5])
 bas2, haut2 = np.percentile(res2, [2.5, 97.5])
 marges = pd.DataFrame({"borne_basse_95": [bas1, bas2], "borne_haute_95": [haut1, haut2]},
@@ -218,7 +219,7 @@ marges = pd.DataFrame({"borne_basse_95": [bas1, bas2], "borne_haute_95": [haut1,
 marges.to_csv("resultats/tableaux/q4_marges_erreur.csv", encoding="utf-8-sig")
 
 #  Exemples d'abonnés (Fichier contenant des exemples de prédiction du nombre de visites à partir des VI) 
-ex = EXEMPLES_NOUVEAUX_ABONNES
+ex = EXEMPLES_NOUVEAUX_ABONNES.copy()
 ex["visites_prevues"] = ex["visites_predites_Inscription"].round(1)
 ex["de"] = (ex["visites_predites_Inscription"] + bas1).round(1)
 ex["a"] = (ex["visites_predites_Inscription"] + haut1).round(1)
