@@ -10,6 +10,52 @@ from sklearn.neighbors import KNeighborsClassifier
 from sklearn.metrics import roc_auc_score, precision_score, recall_score
 import matplotlib.pyplot as plt
 
+def configurer_style():
+
+    plt.rcParams.update({
+        "figure.facecolor": "#F8FAFC",
+        "axes.facecolor": "#F8FAFC",
+        "savefig.facecolor": "#F8FAFC",
+
+        "font.family": "DejaVu Sans",
+        "font.size": 11,
+
+        "axes.titlesize": 15,
+        "axes.titleweight": "bold",
+        "axes.titlecolor": "#0F172A",
+        "axes.titlepad": 18,
+
+        "axes.labelsize": 11,
+        "axes.labelcolor": "#334155",
+
+        "xtick.color": "#475569",
+        "ytick.color": "#475569",
+
+        "axes.spines.top": False,
+        "axes.spines.right": False,
+        "axes.spines.left": False,
+        "axes.spines.bottom": False,
+
+        "axes.grid": True,
+        "axes.grid.axis": "y",
+        "axes.axisbelow": True,
+
+        "grid.color": "#CBD5E1",
+        "grid.alpha": 0.5,
+        "grid.linestyle": "--",
+
+        "legend.frameon": False,
+
+        "lines.linewidth": 2.5,
+        "lines.markersize": 7,
+
+        "savefig.dpi": 300
+    })
+
+    plt.rcParams["axes.prop_cycle"] = plt.cycler(
+        color=["#2563EB", "#14B8A6", "#F59E0B", "#94A3B8"]
+    )
+
 def verifier_donnees(donnees):
 
     print("Dimensions des donnees :", donnees.shape)
@@ -152,28 +198,56 @@ def rechercher_k(X_train, y_train):
 
 
 
+
 def tracer_auc(valeurs_k, moyennes_auc, ecarts_types):
 
-    plt.figure(figsize=(9, 5))
+    plt.figure(figsize=(10, 6))
 
-    plt.errorbar(valeurs_k, moyennes_auc,
-                 yerr=ecarts_types,
-                 marker="o", capsize=4)
+    plt.errorbar(
+        valeurs_k, moyennes_auc,
+        yerr=ecarts_types,
+        marker="o",
+        capsize=5,
+        color="#2563EB",
+        ecolor="#94A3B8",
+        label="AUC moyenne"
+    )
 
-    plt.axhline(y=0.5, linestyle="--", color="gray",
-                label="Hasard")
+    plt.axhline(
+        y=0.5,
+        linestyle="--",
+        color="#94A3B8",
+        label="Hasard"
+    )
 
-    plt.xlabel("Nombre de voisins k")
+    for k, auc in zip(valeurs_k, moyennes_auc):
+
+        plt.annotate(
+            str(round(auc, 3)),
+            (k, auc),
+            xytext=(0, 12),
+            textcoords="offset points",
+            ha="center",
+            fontsize=9
+        )
+
+    plt.xlabel("Nombre de voisins (k)")
     plt.ylabel("AUC moyenne")
-    plt.title("Q5 - Evolution de l'AUC selon k")
-    plt.xticks(valeurs_k)
-    plt.legend()
-    plt.grid()
 
-    plt.savefig("resultats/figures/q5_auc_selon_k.png",
-                dpi=150, bbox_inches="tight")
+    plt.title("FitZone | Performance du modele kNN")
+
+    plt.xticks(valeurs_k)
+    plt.ylim(0.45, 0.85)
+    plt.legend(loc="lower right")
+
+    plt.savefig(
+        "resultats/figures/q5_auc_selon_k.png",
+        dpi=300,
+        bbox_inches="tight"
+    )
 
     plt.close()
+
 
 
 def entrainer_et_evaluer(X_train, X_test, y_train, y_test, k_retenu):
@@ -818,8 +892,217 @@ def exporter_tableaux(
     print("Les sept tableaux CSV ont ete enregistres.")
 
 
+def tracer_graphiques(
+    resultats_q5, resultats_q6, tableau_stabilite,
+    gain_knn, gain_hasard, gain_q6, tableau_formules
+):
+
+    dossier = "resultats/figures"
+
+    os.makedirs(dossier, exist_ok=True)
+
+    appels_q5 = resultats_q5["appel"].sum()
+    appels_q6 = resultats_q6["appel"].sum()
+
+    detectes_q5 = resultats_q5.loc[
+        resultats_q5["appel"] == 1, "resilie"
+    ].sum()
+
+    detectes_q6 = resultats_q6.loc[
+        resultats_q6["appel"] == 1, "resilie"
+    ].sum()
+
+    total_resiliants = resultats_q5["resilie"].sum()
+
+    precision_q5 = detectes_q5 / appels_q5 * 100
+    precision_q6 = detectes_q6 / appels_q6 * 100
+
+    rappel_q5 = detectes_q5 / total_resiliants * 100
+    rappel_q6 = detectes_q6 / total_resiliants * 100
+
+    # Graphique 1 : precision et rappel
+
+    plt.figure(figsize=(8, 5))
+
+    plt.bar([0, 1], [precision_q5, rappel_q5],
+            width=0.35, label="Q5 - 20 %")
+
+    plt.bar([0.35, 1.35], [precision_q6, rappel_q6],
+            width=0.35, label="Q6 - 40 %")
+
+    plt.xticks([0.175, 1.175], ["Precision", "Rappel"])
+    plt.ylabel("Pourcentage (%)")
+    plt.ylim(0, 100)
+    plt.title("Comparaison de la precision et du rappel")
+    plt.legend()
+    plt.grid(axis="y", alpha=0.3)
+
+    plt.savefig(
+        dossier + "/q6_precision_rappel.png",
+        dpi=150, bbox_inches="tight"
+    )
+
+    plt.close()
+
+    # Graphique 2 : kNN contre hasard
+
+    taux_resiliation = resultats_q5["resilie"].mean()
+
+    hasard_q5 = appels_q5 * taux_resiliation
+    hasard_q6 = appels_q6 * taux_resiliation
+
+    plt.figure(figsize=(8, 5))
+
+    plt.bar([0, 1], [hasard_q5, hasard_q6],
+            width=0.35, label="Hasard")
+
+    plt.bar([0.35, 1.35], [detectes_q5, detectes_q6],
+            width=0.35, label="kNN")
+
+    plt.xticks([0.175, 1.175], ["Q5", "Q6"])
+    plt.ylabel("Nombre de resiliants detectes")
+    plt.title("Comparaison du kNN avec le hasard")
+    plt.legend()
+    plt.grid(axis="y", alpha=0.3)
+
+    plt.savefig(
+        dossier + "/q6_knn_hasard.png",
+        dpi=150, bbox_inches="tight"
+    )
+
+    plt.close()
+
+    # Graphique 3 : rendement des appels supplementaires
+
+    appels_supplementaires = appels_q6 - appels_q5
+
+    detectes_supplementaires = detectes_q6 - detectes_q5
+
+    categories = [
+        "Premiers appels",
+        "Appels supplementaires"
+    ]
+
+    resiliants = [
+        detectes_q5,
+        detectes_supplementaires
+    ]
+
+    non_resiliants = [
+        appels_q5 - detectes_q5,
+        appels_supplementaires - detectes_supplementaires
+    ]
+
+    plt.figure(figsize=(8, 5))
+
+    plt.bar(categories, resiliants,
+            label="Resiliants", color="seagreen")
+
+    plt.bar(categories, non_resiliants,
+            bottom=resiliants,
+            label="Non-resiliants", color="gray")
+
+    plt.ylabel("Nombre d'abonnes")
+    plt.title("Rendement des appels supplementaires")
+    plt.legend()
+
+    plt.savefig(
+        dossier + "/q6_rendement_appels.png",
+        dpi=150, bbox_inches="tight"
+    )
+
+    plt.close()
+
+    # Graphique 4 : stabilite sur les cinq folds
+
+    stabilite_q5 = tableau_stabilite[
+        tableau_stabilite["taux_ciblage"] == 0.20
+    ]
+
+    stabilite_q6 = tableau_stabilite[
+        tableau_stabilite["taux_ciblage"] == 0.40
+    ]
+
+    plt.figure(figsize=(8, 5))
+
+    plt.plot(
+        stabilite_q5["fold"],
+        stabilite_q5["multiplicateur"],
+        marker="o", label="Q5"
+    )
+
+    plt.plot(
+        stabilite_q6["fold"],
+        stabilite_q6["multiplicateur"],
+        marker="o", label="Q6"
+    )
+
+    plt.axhline(y=1, linestyle="--",
+                color="gray", label="Hasard")
+
+    plt.xlabel("Fold")
+    plt.ylabel("Multiplicateur par rapport au hasard")
+    plt.xticks([1, 2, 3, 4, 5])
+    plt.title("Stabilite du ciblage sur les cinq folds")
+    plt.legend()
+    plt.grid()
+
+    plt.savefig(
+        dossier + "/q6_stabilite_ciblage.png",
+        dpi=150, bbox_inches="tight"
+    )
+
+    plt.close()
+
+    # Graphique 5 : comparaison economique
+
+    plt.figure(figsize=(8, 5))
+
+    plt.bar(
+        ["Q5 hasard", "Q5 kNN", "Q6 kNN"],
+        [gain_hasard, gain_knn, gain_q6],
+        color=["gray", "steelblue", "seagreen"]
+    )
+
+    plt.ylabel("Gain estime (euros)")
+    plt.title("Comparaison economique des strategies")
+    plt.axhline(y=0, color="black")
+    plt.grid(axis="y", alpha=0.3)
+
+    plt.savefig(
+        dossier + "/q6_comparaison_economique.png",
+        dpi=150, bbox_inches="tight"
+    )
+
+    plt.close()
+
+    # Graphique 6 : profil selon la formule
+
+    tableau_formules.plot(
+        kind="bar", figsize=(8, 5)
+    )
+
+    plt.ylabel("Pourcentage (%)")
+    plt.xlabel("Formule d'abonnement")
+    plt.title("Profil des abonnes cibles selon la formule")
+    plt.xticks(rotation=0)
+    plt.ylim(0, 100)
+    plt.grid(axis="y", alpha=0.3)
+
+    plt.savefig(
+        dossier + "/q5_profils_formules.png",
+        dpi=150, bbox_inches="tight"
+    )
+
+    plt.close()
+
+    print("Les six graphiques ont ete enregistres.")
+
 
 if __name__ == "__main__":
+
+    configurer_style()
+
     donnees = charger_et_nettoyer()
 
     verifier_donnees(donnees)
@@ -866,4 +1149,8 @@ if __name__ == "__main__":
         gain_knn, gain_hasard, gain_supplementaire,
         gain_q6, gain_marginal,
         tableau_profils, tableau_formules, tableau_creneaux
+    )
+    tracer_graphiques(
+        resultats_q5, resultats_q6, tableau_stabilite,
+        gain_knn, gain_hasard, gain_q6, tableau_formules
     )
