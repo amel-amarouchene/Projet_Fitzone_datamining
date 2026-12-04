@@ -618,6 +618,87 @@ def analyser_economie_q6(donnees, resultats_q5, resultats_q6):
 
     return gain_q6, gain_marginal
 
+def analyser_profils(resultats_q5):
+
+    abonnes_appeles = resultats_q5[
+        resultats_q5["appel"] == 1
+    ]
+
+    abonnes_non_appeles = resultats_q5[
+        resultats_q5["appel"] == 0
+    ]
+
+    print("Analyse du profil des abonnes a risque :")
+
+    print("Nombre d'abonnes appeles :",
+          len(abonnes_appeles))
+
+    print("Nombre d'abonnes non appeles :",
+          len(abonnes_non_appeles))
+
+    variables_numeriques = [
+        "anciennete_mois",
+        "visites_par_mois",
+        "reclamations",
+        "seances_coaching",
+        "distance_km"
+    ]
+
+    moyenne_appeles = (
+        abonnes_appeles[variables_numeriques].mean()
+    )
+
+    moyenne_non_appeles = (
+        abonnes_non_appeles[variables_numeriques].mean()
+    )
+
+    tableau_profils = pd.DataFrame({
+        "Abonnes appeles": moyenne_appeles,
+        "Abonnes non appeles": moyenne_non_appeles
+    })
+
+    tableau_profils["Difference"] = (
+        moyenne_appeles - moyenne_non_appeles
+    )
+
+    print("Comparaison des variables numeriques :")
+    print(tableau_profils.round(2))
+
+    # Comparaison des formules d'abonnement
+
+    tableau_formules = pd.crosstab(
+        resultats_q5["formule"],
+        resultats_q5["appel"],
+        normalize="columns"
+    ) * 100
+
+    tableau_formules.columns = [
+        "Abonnes non appeles (%)",
+        "Abonnes appeles (%)"
+    ]
+
+    print("Repartition des formules :")
+    print(tableau_formules.round(2))
+
+    # Comparaison des creneaux habituels
+
+    tableau_creneaux = pd.crosstab(
+        resultats_q5["creneau_habituel"],
+        resultats_q5["appel"],
+        normalize="columns"
+    ) * 100
+
+    tableau_creneaux.columns = [
+        "Abonnes non appeles (%)",
+        "Abonnes appeles (%)"
+    ]
+
+    print("Repartition des creneaux habituels :")
+    print(tableau_creneaux.round(2))
+
+    return tableau_profils, tableau_formules, tableau_creneaux
+
+
 
 if __name__ == "__main__":
     donnees = charger_et_nettoyer()
@@ -656,4 +737,7 @@ if __name__ == "__main__":
     )
     gain_q6, gain_marginal = analyser_economie_q6(
         donnees, resultats_q5, resultats_q6
+    )
+    tableau_profils, tableau_formules, tableau_creneaux = analyser_profils(
+        resultats_q5
     )
