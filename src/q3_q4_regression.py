@@ -7,7 +7,7 @@ from sklearn.metrics import mean_squared_error, r2_score , mean_absolute_error
 from sklearn.model_selection import train_test_split
 
 # Importation du fichier chargement.py
-from chargement import charger_et_nettoyer
+from src.chargement import charger_et_nettoyer
 
 # Chargement des données nettoyées
 df = charger_et_nettoyer()
