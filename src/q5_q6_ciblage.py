@@ -425,6 +425,95 @@ def verifier_stabilite(X_train, y_train, k_retenu):
     return tableau
 
 
+def analyser_economie_q5(donnees, resultats_q5):
+
+    nombre_contrats = 400
+    taux_ciblage = 0.20
+
+    # Hypotheses economiques a valider avec le groupe
+    taux_reussite = 0.30
+    cout_appel = 5
+    mois_fidelisation = 6
+
+    prix_moyen = donnees["prix_mensuel_eur"].mean()
+
+    nombre_appels = round(nombre_contrats * taux_ciblage)
+
+    precision = precision_score(
+        resultats_q5["resilie"],
+        resultats_q5["appel"]
+    )
+
+    taux_resiliation = resultats_q5["resilie"].mean()
+
+    detectes_knn = nombre_appels * precision
+
+    detectes_hasard = nombre_appels * taux_resiliation
+
+    fidelises_knn = detectes_knn * taux_reussite
+
+    fidelises_hasard = detectes_hasard * taux_reussite
+
+    cout_total = nombre_appels * cout_appel
+
+    ca_knn = (
+        fidelises_knn * prix_moyen * mois_fidelisation
+    )
+
+    ca_hasard = (
+        fidelises_hasard * prix_moyen * mois_fidelisation
+    )
+
+    gain_knn = ca_knn - cout_total
+
+    gain_hasard = ca_hasard - cout_total
+
+    gain_supplementaire = gain_knn - gain_hasard
+
+    print("Analyse economique Q5 :")
+
+    print("Nombre de contrats :", nombre_contrats)
+
+    print("Nombre d'appels :", nombre_appels)
+
+    print("Prix moyen mensuel (euros) :",
+          round(prix_moyen, 2))
+
+    print("Taux de reussite suppose (%) :",
+          taux_reussite * 100)
+
+    print("Cout total des appels (euros) :",
+          cout_total)
+
+    print("Resiliants detectes par le kNN :",
+          round(detectes_knn, 2))
+
+    print("Resiliants detectes au hasard :",
+          round(detectes_hasard, 2))
+
+    print("Abonnes fidelises par le kNN :",
+          round(fidelises_knn, 2))
+
+    print("Abonnes fidelises au hasard :",
+          round(fidelises_hasard, 2))
+
+    print("CA conserve avec le kNN (euros) :",
+          round(ca_knn, 2))
+
+    print("CA conserve avec le hasard (euros) :",
+          round(ca_hasard, 2))
+
+    print("Gain apres cout des appels kNN (euros) :",
+          round(gain_knn, 2))
+
+    print("Gain apres cout des appels hasard (euros) :",
+          round(gain_hasard, 2))
+
+    print("Gain supplementaire du kNN (euros) :",
+          round(gain_supplementaire, 2))
+
+    return gain_knn, gain_hasard, gain_supplementaire
+
 
 if __name__ == "__main__":
     donnees = charger_et_nettoyer()
@@ -457,4 +546,7 @@ if __name__ == "__main__":
     
     tableau_stabilite = verifier_stabilite(
         X_train, y_train, k_retenu
+    )
+    gain_knn, gain_hasard, gain_supplementaire = analyser_economie_q5(
+        donnees, resultats_q5
     )
