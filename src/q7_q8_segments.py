@@ -49,6 +49,42 @@ def methode_du_coude(X):
     return choix_k
 
 
+def ajouter_silhouette(X, choix_k):
+    silhouettes = [float("nan")]
+    for k in range(2, 9):
+        modele = KMeans(n_clusters=k, n_init=10, random_state=42)
+        etiquettes = modele.fit_predict(X)
+        silhouettes.append(silhouette_score(X, etiquettes))
+
+    choix_k["silhouette"] = silhouettes
+    print("\n--- Q7 : choix du nombre de groupes ---")
+    print(choix_k.round(3))
+    choix_k.round(3).to_csv("resultats/tableaux/q7_choix_nombre_groupes.csv",
+                            index=False, encoding="utf-8")
+
+    valeurs_k = choix_k["k"].values[1:]
+    valeurs_s = choix_k["silhouette"].values[1:]
+    couleurs = []
+    for k in valeurs_k:
+        if k == 4:
+            couleurs.append("tab:blue")
+        else:
+            couleurs.append("lightgray")
+
+    figure, axe = plt.subplots(figsize=(7, 4))
+    axe.bar(valeurs_k, valeurs_s, color=couleurs)
+    for k, s in zip(valeurs_k, valeurs_s):
+        axe.text(k, s + 0.01, f"{s:.2f}", ha="center")
+    axe.set_ylim(0, 0.5)
+    axe.set_xlabel("Nombre de groupes k")
+    axe.set_ylabel("Silhouette moyenne (de 0 à 1)")
+    axe.set_title("Q7 - Silhouette selon k (en bleu : k = 4 retenu)")
+    figure.tight_layout()
+    figure.savefig("resultats/figures/q7_silhouette.png", dpi=150)
+    plt.close(figure)
+    return choix_k
+
+
 def analyser_q7_q8():
     pd.set_option("display.width", 250)
     pd.set_option("display.max_columns", 20)
@@ -61,9 +97,10 @@ def analyser_q7_q8():
 
     choix_k = methode_du_coude(X)
 
+    choix_k = ajouter_silhouette(X, choix_k)
+
     print("\nTermine : tableaux dans resultats/tableaux/, figures dans resultats/figures/")
 
 
 if __name__ == "__main__":
     analyser_q7_q8()
-
