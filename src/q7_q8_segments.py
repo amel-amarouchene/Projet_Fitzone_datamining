@@ -173,6 +173,44 @@ def tracer_segments(profil, taux_global):
     plt.close(figure)
 
 
+def ajouter_marge(donnees, cout_seance=COUT_SEANCE):
+    donnees = donnees.copy()
+    donnees["cout_coaching_eur"] = donnees["seances_coaching"] * cout_seance
+    donnees["marge_eur"] = donnees["prix_mensuel_eur"] - donnees["cout_coaching_eur"]
+    return donnees
+
+
+def bilan_mensuel(donnees):
+    bilan = donnees.groupby("segment").agg(
+        abonnes=("abonne_id", "count"),
+        revenus_eur=("prix_mensuel_eur", "sum"),
+        seances=("seances_coaching", "sum"),
+        cout_coaching_eur=("cout_coaching_eur", "sum"),
+        marge_eur=("marge_eur", "sum"),
+        taux_resiliation=("resilie", "mean"),
+    )
+    partants = donnees[donnees["resilie"] == 1]
+    bilan["pertes_departs_eur"] = partants.groupby("segment")["marge_eur"].sum()
+    bilan["marge_par_abonne_eur"] = bilan["marge_eur"] / bilan["abonnes"]
+    bilan["pertes_par_abonne_eur"] = bilan["pertes_departs_eur"] / bilan["abonnes"]
+    bilan["part_chiffre_affaires"] = bilan["revenus_eur"] / bilan["revenus_eur"].sum()
+    bilan["part_pertes"] = bilan["pertes_departs_eur"] / bilan["pertes_departs_eur"].sum()
+    print("\n--- Q8 : bilan mensuel par segment (échantillon) ---")
+    print(bilan.round(2))
+    bilan.round(2).to_csv("resultats/tableaux/q8_bilan_segments.csv", encoding="utf-8")
+
+    figure, axe = plt.subplots(figsize=(9, 5))
+    bilan[["revenus_eur", "cout_coaching_eur", "pertes_departs_eur"]].plot(kind="bar", ax=axe)
+    axe.set_ylabel("€ par mois (échantillon)")
+    axe.set_xlabel("")
+    axe.set_title("Q8 - Ce que rapporte et coûte chaque segment")
+    axe.tick_params(axis="x", rotation=0)
+    figure.tight_layout()
+    figure.savefig("resultats/figures/q8_bilan_segments.png", dpi=150)
+    plt.close(figure)
+    return bilan
+
+
 def analyser_q7_q8():
     pd.set_option("display.width", 250)
     pd.set_option("display.max_columns", 20)
@@ -203,6 +241,9 @@ def analyser_q7_q8():
     profil.round(3).to_csv("resultats/tableaux/q7_profil_segments.csv", encoding="utf-8")
     centres = pd.DataFrame(modele.cluster_centers_, columns=VARIABLES_PROFIL).rename(index=noms)
     tracer_segments(profil, donnees["resilie"].mean())
+
+    donnees = ajouter_marge(donnees)
+    bilan = bilan_mensuel(donnees)
 
     print("\nTermine : tableaux dans resultats/tableaux/, figures dans resultats/figures/")
 
