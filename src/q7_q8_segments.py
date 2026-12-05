@@ -274,6 +274,43 @@ def sensibilite_cout_seance(donnees, bilan, rapporte):
           f"le plus. Au-dessus, la réponse « {rapporte} » ne change plus (testé jusqu'à 40 €).")
 
 
+def gain_segment_a_risque(bilan, centres, echelle):
+    a_risque = plus_grand(bilan["taux_resiliation"])
+    taux_risque = bilan.loc[a_risque, "taux_resiliation"]
+
+    voisin = ""
+    distance_min = float("inf")
+    for nom in bilan.index:
+        if bilan.loc[nom, "taux_resiliation"] < taux_risque:
+            ecart = centres.loc[a_risque] - centres.loc[nom]
+            distance = np.sqrt((ecart ** 2).sum())
+            if distance < distance_min:
+                distance_min = distance
+                voisin = nom
+
+    taux_voisin = bilan.loc[voisin, "taux_resiliation"]
+    departs_evites = bilan.loc[a_risque, "abonnes"] * (taux_risque - taux_voisin)
+    gain_mensuel = departs_evites * bilan.loc[a_risque, "marge_par_abonne_eur"]
+
+    print(f"\nSegment le plus à risque : {a_risque} ({taux_risque * 100:.1f} % de départs).")
+    print(f"Segment voisin plus fidèle : {voisin} ({taux_voisin * 100:.1f} % de départs).")
+    print(f"Échantillon : {departs_evites:.0f} départs évités, {gain_mensuel:.0f} €/mois gardés.")
+    print(f"FitZone (10 000 abonnés) : {departs_evites * echelle:.0f} départs évités, "
+          f"{gain_mensuel * echelle:.0f} €/mois, soit {gain_mensuel * echelle * 12:.0f} € "
+          "sur 12 mois (si l'échantillon est représentatif).")
+
+    gain = pd.DataFrame([{
+        "segment_a_risque": a_risque,
+        "taux_actuel": round(taux_risque, 3),
+        "segment_voisin": voisin,
+        "taux_vise": round(taux_voisin, 3),
+        "departs_evites_fitzone": round(departs_evites * echelle),
+        "gain_mensuel_fitzone_eur": round(gain_mensuel * echelle),
+        "gain_12_mois_fitzone_eur": round(gain_mensuel * echelle * 12),
+    }])
+    gain.to_csv("resultats/tableaux/q8_gain_segment_a_risque.csv", index=False, encoding="utf-8")
+
+
 def analyser_q7_q8():
     pd.set_option("display.width", 250)
     pd.set_option("display.max_columns", 20)
@@ -312,6 +349,8 @@ def analyser_q7_q8():
     rapporte = repondre_q8(bilan, echelle)
 
     sensibilite_cout_seance(donnees, bilan, rapporte)
+
+    gain_segment_a_risque(bilan, centres, echelle)
 
     print("\nTermine : tableaux dans resultats/tableaux/, figures dans resultats/figures/")
 
