@@ -109,6 +109,21 @@ def faire_les_groupes(X, donnees):
     return modele
 
 
+def decrire_groupes(donnees):
+    profil = donnees.groupby("groupe")[VARIABLES_PROFIL].mean()
+    profil["abonnes"] = donnees.groupby("groupe")["abonne_id"].count()
+
+    formules = donnees.pivot_table(index="groupe", columns="formule", values="abonne_id",
+                                   aggfunc="count", fill_value=0)
+    for formule in ["Essentiel", "Confort", "Premium"]:
+        profil["part_" + formule.lower()] = formules[formule] / profil["abonnes"]
+
+    profil["taux_resiliation"] = donnees.groupby("groupe")["resilie"].mean()
+    print("\n--- Q7 : profil de chaque groupe (valeurs d'origine) ---")
+    print(profil.round(2))
+    return profil
+
+
 def analyser_q7_q8():
     pd.set_option("display.width", 250)
     pd.set_option("display.max_columns", 20)
@@ -125,6 +140,8 @@ def analyser_q7_q8():
 
     modele = faire_les_groupes(X, donnees)
     donnees["groupe"] = modele.labels_
+
+    profil = decrire_groupes(donnees)
 
     print("\nTermine : tableaux dans resultats/tableaux/, figures dans resultats/figures/")
 
