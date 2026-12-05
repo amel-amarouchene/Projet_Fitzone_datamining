@@ -245,6 +245,35 @@ def repondre_q8(bilan, echelle):
     return rapporte
 
 
+def sensibilite_cout_seance(donnees, bilan, rapporte):
+    tableau = donnees[["segment", "prix_mensuel_eur", "seances_coaching"]].copy()
+    lignes = []
+    for cout in range(0, 41, 5):
+        tableau["marge"] = tableau["prix_mensuel_eur"] - tableau["seances_coaching"] * cout
+        marges = tableau.groupby("segment")["marge"].sum()
+        ligne = {"cout_seance_eur": cout}
+        for segment in marges.index:
+            ligne[segment] = round(marges[segment])
+        ligne["rapporte_le_plus"] = plus_grand(marges)
+        lignes.append(ligne)
+    sensibilite = pd.DataFrame(lignes)
+    print("\n--- Q8 : marge mensuelle selon le coût d'une séance ---")
+    print(sensibilite)
+    sensibilite.to_csv("resultats/tableaux/q8_sensibilite_cout_seance.csv",
+                       index=False, encoding="utf-8")
+
+    revenus_p = bilan.loc["Piliers Premium", "revenus_eur"]
+    seances_p = bilan.loc["Piliers Premium", "seances"]
+    print(f"Au-delà de {revenus_p / seances_p:.1f} € la séance, "
+          "les Piliers Premium coûtent plus qu'ils ne rapportent.")
+
+    revenus_g = bilan.loc[rapporte, "revenus_eur"]
+    seances_g = bilan.loc[rapporte, "seances"]
+    seuil = (revenus_p - revenus_g) / (seances_p - seances_g)
+    print(f"En dessous de {seuil:.1f} € la séance, ce sont les Piliers Premium qui rapportent "
+          f"le plus. Au-dessus, la réponse « {rapporte} » ne change plus (testé jusqu'à 40 €).")
+
+
 def analyser_q7_q8():
     pd.set_option("display.width", 250)
     pd.set_option("display.max_columns", 20)
@@ -281,6 +310,8 @@ def analyser_q7_q8():
 
     echelle = NB_ABONNES_FITZONE / len(donnees)
     rapporte = repondre_q8(bilan, echelle)
+
+    sensibilite_cout_seance(donnees, bilan, rapporte)
 
     print("\nTermine : tableaux dans resultats/tableaux/, figures dans resultats/figures/")
 
