@@ -211,6 +211,40 @@ def bilan_mensuel(donnees):
     return bilan
 
 
+def repondre_q8(bilan, echelle):
+    plus_gros_ca = plus_grand(bilan["revenus_eur"])
+    print(f"\nEn chiffre d'affaires : {plus_gros_ca} rapporte le plus "
+          f"({bilan.loc[plus_gros_ca, 'part_chiffre_affaires'] * 100:.0f} % du total).")
+
+    rapporte = plus_grand(bilan["marge_eur"])
+    print(f"Après le coaching, rapporte le plus : {rapporte}, marge de "
+          f"{bilan.loc[rapporte, 'marge_eur']:.0f} €/mois (environ "
+          f"{bilan.loc[rapporte, 'marge_eur'] * echelle:.0f} €/mois chez FitZone, "
+          "si l'échantillon est représentatif).")
+
+    coute = plus_grand(bilan["cout_coaching_eur"])
+    part = bilan.loc[coute, "cout_coaching_eur"] / bilan.loc[coute, "revenus_eur"]
+    print(f"Coûte le plus : {coute}, {bilan.loc[coute, 'cout_coaching_eur']:.0f} €/mois de "
+          f"coaching, soit {part * 100:.0f} % de ce qu'il rapporte.")
+
+    perd = plus_grand(bilan["pertes_departs_eur"])
+    print(f"Fait perdre le plus en départs : {perd}, "
+          f"{bilan.loc[perd, 'pertes_departs_eur']:.0f} €/mois "
+          f"({bilan.loc[perd, 'part_pertes'] * 100:.0f} % des pertes).")
+
+    deux_a_risque = list(bilan["taux_resiliation"].sort_values().index[-2:])
+    part_deux = bilan.loc[deux_a_risque, "part_pertes"].sum()
+    part_abonnes = bilan.loc[deux_a_risque, "abonnes"].sum() / bilan["abonnes"].sum()
+    print(f"{deux_a_risque[1]} et {deux_a_risque[0]} : {part_abonnes * 100:.0f} % des abonnés, "
+          f"mais {part_deux * 100:.0f} % des pertes dues aux départs.")
+
+    pas_un_euro = plus_petit(bilan["pertes_par_abonne_eur"])
+    print(f"Ne mérite pas un euro de fidélisation : {pas_un_euro}, "
+          f"{bilan.loc[pas_un_euro, 'taux_resiliation'] * 100:.0f} % de départs et seulement "
+          f"{bilan.loc[pas_un_euro, 'pertes_par_abonne_eur']:.2f} € perdus par abonné et par mois.")
+    return rapporte
+
+
 def analyser_q7_q8():
     pd.set_option("display.width", 250)
     pd.set_option("display.max_columns", 20)
@@ -244,6 +278,9 @@ def analyser_q7_q8():
 
     donnees = ajouter_marge(donnees)
     bilan = bilan_mensuel(donnees)
+
+    echelle = NB_ABONNES_FITZONE / len(donnees)
+    rapporte = repondre_q8(bilan, echelle)
 
     print("\nTermine : tableaux dans resultats/tableaux/, figures dans resultats/figures/")
 
