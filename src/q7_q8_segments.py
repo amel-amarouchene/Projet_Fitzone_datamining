@@ -85,6 +85,30 @@ def ajouter_silhouette(X, choix_k):
     return choix_k
 
 
+def faire_les_groupes(X, donnees):
+    tableau = donnees[["abonne_id", "formule"]].copy()
+
+    modele_2 = KMeans(n_clusters=2, n_init=10, random_state=42).fit(X)
+    tableau["groupe_k2"] = modele_2.labels_
+    print("\n--- Q7 : avec k = 2, les groupes ne font que séparer les formules ---")
+    print(tableau.pivot_table(index="groupe_k2", columns="formule", values="abonne_id",
+                              aggfunc="count", fill_value=0))
+
+    modele = KMeans(n_clusters=4, n_init=10, random_state=42).fit(X)
+    tableau["groupe"] = modele.labels_
+    print(f"Silhouette pour k = 4 : {silhouette_score(X, modele.labels_):.3f}")
+
+    print("\n--- Q7 : stabilité des groupes avec d'autres graines ---")
+    for graine in [0, 1, 2, 7, 123]:
+        tableau["autre"] = KMeans(n_clusters=4, n_init=10, random_state=graine).fit_predict(X)
+        croise = tableau.pivot_table(index="groupe", columns="autre", values="abonne_id",
+                                     aggfunc="count", fill_value=0)
+        restes_ensemble = croise.max(axis=1).sum()
+        print(f"graine {graine} : {restes_ensemble / len(tableau) * 100:.1f} % "
+              "des abonnés dans le même groupe")
+    return modele
+
+
 def analyser_q7_q8():
     pd.set_option("display.width", 250)
     pd.set_option("display.max_columns", 20)
@@ -99,8 +123,12 @@ def analyser_q7_q8():
 
     choix_k = ajouter_silhouette(X, choix_k)
 
+    modele = faire_les_groupes(X, donnees)
+    donnees["groupe"] = modele.labels_
+
     print("\nTermine : tableaux dans resultats/tableaux/, figures dans resultats/figures/")
 
 
 if __name__ == "__main__":
     analyser_q7_q8()
+
