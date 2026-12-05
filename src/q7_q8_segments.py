@@ -124,6 +124,55 @@ def decrire_groupes(donnees):
     return profil
 
 
+MESSAGES = {
+    "Piliers Premium": "Merci de votre fidélité : parrainez un proche.",
+    "Abonnés éloignés": "Venez dans la salle FitZone la plus proche de chez vous ou du travail.",
+    "Insatisfaits": "Vous nous avez signalé un problème : voici ce que nous avons changé.",
+    "Réguliers tranquilles": "Essayez la formule au-dessus : un mois de Confort ou de Premium offert.",
+}
+
+
+def plus_grand(serie):
+    return serie.sort_values().index[-1]
+
+
+def plus_petit(serie):
+    return serie.sort_values().index[0]
+
+
+def nommer_groupes(profil):
+    restants = list(profil.index)
+    noms = {}
+
+    groupe = plus_grand(profil.loc[restants, "prix_mensuel_eur"])
+    noms[groupe] = "Piliers Premium"
+    restants.remove(groupe)
+
+    groupe = plus_grand(profil.loc[restants, "distance_km"])
+    noms[groupe] = "Abonnés éloignés"
+    restants.remove(groupe)
+
+    groupe = plus_grand(profil.loc[restants, "reclamations"])
+    noms[groupe] = "Insatisfaits"
+    restants.remove(groupe)
+
+    noms[restants[0]] = "Réguliers tranquilles"
+    return noms
+
+
+def tracer_segments(profil, taux_global):
+    taux = profil["taux_resiliation"].sort_values() * 100
+    figure, axe = plt.subplots(figsize=(7, 4))
+    axe.barh(taux.index, taux.values, color="steelblue")
+    axe.axvline(taux_global * 100, color="red", linestyle="--", label="moyenne FitZone")
+    axe.set_xlabel("Résiliations (%) - regardées après coup")
+    axe.set_title("Q7 - Les quatre segments face au départ")
+    axe.legend()
+    figure.tight_layout()
+    figure.savefig("resultats/figures/q7_resiliation_segments.png", dpi=150)
+    plt.close(figure)
+
+
 def analyser_q7_q8():
     pd.set_option("display.width", 250)
     pd.set_option("display.max_columns", 20)
@@ -142,6 +191,18 @@ def analyser_q7_q8():
     donnees["groupe"] = modele.labels_
 
     profil = decrire_groupes(donnees)
+
+    noms = nommer_groupes(profil)
+    donnees["segment"] = donnees["groupe"].replace(noms)
+    profil = profil.rename(index=noms)
+    profil.index.name = "segment"
+    profil["message_marketing"] = [MESSAGES[nom] for nom in profil.index]
+    print("\n--- Q7 : les 4 segments ---")
+    print(profil[["abonnes", "anciennete_mois", "prix_mensuel_eur", "distance_km",
+                  "visites_par_mois", "reclamations", "taux_resiliation"]].round(2))
+    profil.round(3).to_csv("resultats/tableaux/q7_profil_segments.csv", encoding="utf-8")
+    centres = pd.DataFrame(modele.cluster_centers_, columns=VARIABLES_PROFIL).rename(index=noms)
+    tracer_segments(profil, donnees["resilie"].mean())
 
     print("\nTermine : tableaux dans resultats/tableaux/, figures dans resultats/figures/")
 
