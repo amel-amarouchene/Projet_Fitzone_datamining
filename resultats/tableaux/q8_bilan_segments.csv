@@ -1,0 +1,5 @@
+segment,abonnes,revenus_eur,seances,cout_coaching_eur,marge_eur,taux_resiliation,pertes_departs_eur,marge_par_abonne_eur,pertes_par_abonne_eur,part_chiffre_affaires,part_pertes
+Abonnés éloignés,121,3969.67,55.0,1100.0,2869.67,0.36,1115.15,23.72,9.22,0.13,0.24
+Insatisfaits,192,5720.05,70.0,1400.0,4320.05,0.39,1707.6,22.5,8.89,0.19,0.37
+Piliers Premium,170,10515.1,404.0,8080.0,2435.1,0.06,321.53,14.32,1.89,0.35,0.07
+Réguliers tranquilles,311,9453.56,104.0,2080.0,7373.56,0.19,1455.06,23.71,4.68,0.32,0.32
