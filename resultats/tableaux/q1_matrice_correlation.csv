@@ -1,0 +1,8 @@
+﻿,anciennete_mois,prix_mensuel_eur,distance_km,visites_par_mois,seances_coaching,reclamations,resilie
+anciennete_mois,1.0,0.812,0.037,0.577,0.499,-0.021,-0.281
+prix_mensuel_eur,0.812,1.0,0.026,0.597,0.584,0.019,-0.26
+distance_km,0.037,0.026,1.0,-0.157,0.023,0.004,0.108
+visites_par_mois,0.577,0.597,-0.157,1.0,0.719,-0.145,-0.325
+seances_coaching,0.499,0.584,0.023,0.719,1.0,0.014,-0.236
+reclamations,-0.021,0.019,0.004,-0.145,0.014,1.0,0.157
+resilie,-0.281,-0.26,0.108,-0.325,-0.236,0.157,1.0
