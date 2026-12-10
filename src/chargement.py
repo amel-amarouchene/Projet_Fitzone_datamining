@@ -1,3 +1,4 @@
+# Nettoyage commun : toutes les questions partent de ces 794 abonnés
 import pandas as pd
 
 FICHIER_ABONNES = "data/FitZone_abonnes.csv"
@@ -5,6 +6,7 @@ FICHIER_SALLES = "data/FitZone_salles.csv"
 
 COLONNES_NUMERIQUES = ["anciennete_mois", "prix_mensuel_eur", "distance_domicile_m",
                        "visites_par_mois", "seances_coaching", "reclamations"]
+# Supprime les 40 lignes en double
 def supprimer_doublons(abonnes):
     print("Lignes en double :", abonnes.duplicated().sum())
     abonnes = abonnes.drop_duplicates()
@@ -14,6 +16,7 @@ def supprimer_doublons(abonnes):
 
 
 
+# Convertit en nombres ; une valeur illisible devient manquante
 def convertir_en_nombres(abonnes):
     abonnes = abonnes.copy()
     for colonne in COLONNES_NUMERIQUES:
@@ -22,6 +25,7 @@ def convertir_en_nombres(abonnes):
 
 
 
+# Retire les valeurs impossibles (ancienneté négative, prix nul ou négatif)
 def supprimer_valeurs_impossibles(abonnes):
     impossibles = (abonnes["anciennete_mois"] < 0) | (abonnes["prix_mensuel_eur"] <= 0)
     print("Valeurs impossibles retirees :", impossibles.sum())
@@ -29,6 +33,7 @@ def supprimer_valeurs_impossibles(abonnes):
 
 
 
+# Coaching manquant : médiane de la formule ; créneau manquant : « non renseigné »
 def completer_valeurs_manquantes(abonnes):
     print("Coaching manquant :", abonnes["seances_coaching"].isna().sum())
     mediane_formule = abonnes.groupby("formule")["seances_coaching"].transform("median")
@@ -39,6 +44,7 @@ def completer_valeurs_manquantes(abonnes):
     return abonnes
 
 
+# Distance en km (livrée en mètres) et résiliation en 0/1
 def preparer_colonnes(abonnes):
     abonnes["distance_km"] = abonnes["distance_domicile_m"] / 1000
     abonnes["a_resilie"] = abonnes["a_resilie"].str.strip().str.lower()
@@ -47,6 +53,7 @@ def preparer_colonnes(abonnes):
 
 
 
+# Ajoute les infos de la salle de chaque abonné
 def fusionner_avec_salles(abonnes, salles):
     donnees = pd.merge(abonnes, salles, on="salle", how="left")
     print("Lignes avant / apres fusion :", len(abonnes), "/", len(donnees))
@@ -55,6 +62,7 @@ def fusionner_avec_salles(abonnes, salles):
 
 
 
+# Enchaîne toutes les étapes du nettoyage
 def charger_et_nettoyer():
     abonnes = pd.read_csv(FICHIER_ABONNES, encoding="utf-8")
     salles = pd.read_csv(FICHIER_SALLES, encoding="utf-8")
