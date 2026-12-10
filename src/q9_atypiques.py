@@ -1,3 +1,4 @@
+# Q9 : les abonnés atypiques (DBSCAN) et ce qu'ils coûtent
 import os
 import matplotlib.pyplot as plt
 import numpy as np
@@ -21,9 +22,12 @@ donnees = charger_et_nettoyer()
 print("Nombre d'abonnes apres nettoyage :", len(donnees))
 variables_profil = ["anciennete_mois", "prix_mensuel_eur", "distance_km",
                     "visites_par_mois", "seances_coaching", "reclamations"]
+# Standardise, car DBSCAN calcule des distances
 X = StandardScaler().fit_transform(donnees[variables_profil])
+# minPts = 2 x le nombre de colonnes (règle du cours)
 MIN_PTS = 2 * len(variables_profil)
 print("minPts =", MIN_PTS)
+# ε lu là où la courbe des distances au 12e voisin décolle (quantile 95 %)
 voisins = NearestNeighbors(n_neighbors=MIN_PTS).fit(X)
 distances, _ = voisins.kneighbors(X)
 distance_k = np.sort(distances[:, -1])
@@ -42,6 +46,7 @@ figure.tight_layout()
 figure.savefig("resultats/figures/q9_choix_epsilon.png", dpi=150)
 plt.close(figure)
 
+# Un abonné est atypique (-1) s'il a trop peu de voisins proches
 etiquettes = DBSCAN(eps=EPS, min_samples=MIN_PTS).fit_predict(X)
 
 donnees["atypique"] = (etiquettes == -1).astype(int)
@@ -50,6 +55,7 @@ print("\n--- Q9 : résultat de DBSCAN ---")
 print(pd.Series(etiquettes).value_counts().rename("abonnes"))
 print(f"Abonnés atypiques : {nb_atypiques} sur {len(donnees)} ({nb_atypiques / len(donnees):.1%})")
 
+# Stabilité : on fait varier ε de -20 % à +20 %
 atypiques_reference = set(donnees.index[donnees["atypique"] == 1])
 lignes = []
 for facteur in [0.8, 0.9, 1.0, 1.1, 1.2]:
@@ -65,6 +71,7 @@ print("\n--- Q9 : stabilité quand ε varie ---")
 print(stabilite)
 stabilite.to_csv("resultats/tableaux/q9_stabilite_epsilon.csv", index=False, encoding="utf-8-sig")
 
+# Comparaison avec la boîte à moustaches, qui regarde une colonne à la fois
 hors_boite = pd.DataFrame(index=donnees.index)
 for colonne in variables_profil:
     q1 = donnees[colonne].quantile(0.25)
@@ -92,6 +99,7 @@ figure.tight_layout()
 figure.savefig("resultats/figures/q9_boites_a_moustaches.png", dpi=150)
 plt.close(figure)
 
+# Portrait des atypiques face aux autres abonnés
 portrait = donnees.groupby("atypique")[variables_profil + ["resilie"]].mean().T
 portrait.columns = ["autres_abonnes", "atypiques"]
 print("\n--- Q9 : moyennes des atypiques et des autres ---")
@@ -122,6 +130,7 @@ figure.tight_layout()
 figure.savefig("resultats/figures/q9_atypiques_visites_coaching.png", dpi=150)
 plt.close(figure)
 
+# Marge = prix - séances x 20 €, puis passage à l'échelle de FitZone
 donnees["marge_eur"] = donnees["prix_mensuel_eur"] - donnees["seances_coaching"] * COUT_SEANCE
 
 argent = donnees.groupby("atypique")["marge_eur"].agg(["count", "mean", "sum"])
