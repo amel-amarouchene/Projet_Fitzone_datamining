@@ -10,7 +10,7 @@ from sklearn.neighbors import KNeighborsClassifier
 from sklearn.pipeline import make_pipeline
 from sklearn.preprocessing import StandardScaler
 
-from chargement import charger_et_nettoyer
+from src.chargement import charger_et_nettoyer
 
 os.makedirs("resultats/figures", exist_ok=True)
 os.makedirs("resultats/tableaux", exist_ok=True)
