@@ -2,12 +2,7 @@
 
 Projet de fin de module Data Mining · B3 ECE · Sujet 1 : FitZone
 
-**Équipe :**
-**- Dany Agsous** 
-**- Amel  Amarouchene**
-**- Salma Bellamou**
-**- Yastene AISSAT**
-**- Chedi Jaballi**
+**Équipe :** Dany Agsous · Amel Amarouchene · Salma Bellamou · Yastene AISSAT · Chedi Jaballi
 
 FitZone, c'est 14 salles de sport en Île-de-France et environ 10 000 abonnés. En un an, les résiliations ont augmenté de 30 %, et chaque responsable de salle a sa propre explication : le soir, le prix, la distance. Le comité de direction nous a posé 9 questions pour remplacer ces intuitions par des chiffres. Ce dépôt contient le code, les résultats et la démarche de chaque question.
 
@@ -21,24 +16,25 @@ FitZone, c'est 14 salles de sport en Île-de-France et environ 10 000 abonnés. 
 
 ---
 
+## Lancer le projet
 
-
-Le script lance les cinq parties l'une après l'autre, puis affiche un bilan. Si une partie échoue, les suivantes tournent quand même et l'erreur est indiquée à la fin.
-
-Depuis la racine du projet :
+Depuis la racine du projet, installer une fois :
 
 ```bash
 python -m venv .venv
 .venv\Scripts\activate            # Windows  (macOS / Linux : source .venv/bin/activate)
 pip install -r requirements.txt
 ```
-## Lancer le projet
-Pour tout lancer d'un coup (Q1 à Q9, environ 15 secondes) :
+
+Puis tout lancer d'un coup (Q1 à Q9, environ 15 secondes) :
 
 ```bash
 python lancer_tout.py
 ```
-Chaque partie s'exécute seule, toujours depuis la racine :
+
+Le script lance les cinq parties l'une après l'autre, puis affiche un bilan. Si une partie échoue, les suivantes tournent quand même et l'erreur est indiquée à la fin.
+
+Chaque partie peut aussi s'exécuter seule, toujours depuis la racine :
 
 ```bash
 python -m src.q1_q2_exploration   # Q1-Q2 (Dany)
@@ -66,10 +62,10 @@ Projet_Fitzone_datamining/
 │   ├── figures/           graphiques (PNG)
 │   └── tableaux/          tableaux de résultats (CSV)
 ├── rapport/               un rapport détaillé par question (q1_q2.md … q9.md)
-├── requirements.txt
-└── README.md
 ├── slides/                le PDF de la présentation
 ├── lancer_tout.py         lance tout le projet (Q1 à Q9)
+├── requirements.txt
+└── README.md
 ```
 
 ## Règles communes du groupe
