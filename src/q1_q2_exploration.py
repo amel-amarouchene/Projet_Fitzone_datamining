@@ -1,3 +1,4 @@
+# Q1-Q2 : qui part, qui reste, et le rôle de la distance
 import os
 
 import matplotlib.pyplot as plt
@@ -9,7 +10,7 @@ from sklearn.neighbors import KNeighborsClassifier
 from sklearn.pipeline import make_pipeline
 from sklearn.preprocessing import StandardScaler
 
-from src.chargement import charger_et_nettoyer
+from chargement import charger_et_nettoyer
 
 os.makedirs("resultats/figures", exist_ok=True)
 os.makedirs("resultats/tableaux", exist_ok=True)
@@ -20,6 +21,7 @@ print("Nombre d'abonnés après nettoyage :", len(donnees))
 taux_global = donnees["resilie"].mean()
 print(f"Taux de résiliation global : {taux_global:.1%}")
 
+# Fourchette de confiance d'un taux (méthode de Wilson)
 def intervalle_wilson(partants, abonnes, niveau=0.95):
     """Intervalle de confiance de Wilson pour une proportion."""
     proportion = partants / abonnes
@@ -36,6 +38,7 @@ colonnes_numeriques = [
     "visites_par_mois", "seances_coaching", "reclamations",
 ]
 
+# Moyennes des restants et des partants
 colonnes_comparees = colonnes_numeriques + ["surface_m2", "nb_coachs"]
 moyennes = donnees.groupby("resilie")[colonnes_comparees].mean().T
 moyennes.columns = ["restants", "partants"]
@@ -50,6 +53,7 @@ def taux_par_groupe(colonne):
         taux_resiliation=("resilie", "mean"),
         abonnes=("resilie", "count"),
     )
+# Découpage en tranches pour lire un taux de départ par tranche
 donnees["tranche_anciennete"] = pd.cut(
     donnees["anciennete_mois"], [0, 6, 12, 24, 48, np.inf],
     labels=["0-5 mois", "6-11", "12-23", "24-47", "48+"], right=False)
@@ -84,6 +88,7 @@ figure.tight_layout()
 figure.savefig("resultats/figures/q1_taux_par_variable.png", dpi=150)
 plt.close(figure)
 
+# Théorie du comité : le soir serait plus fidèle (tests du chi-deux et de Fisher)
 par_creneau = taux_par_groupe("creneau_habituel")
 taux_soir = par_creneau.loc["soir", "taux_resiliation"]
 ecart_soir = (taux_soir - taux_global) * 100
@@ -107,6 +112,7 @@ _, p_soir = fisher_exact(contingence_soir.values)
 print(f"Test soir contre les autres créneaux : p={p_soir:.4f}")
 
 
+# Comparaisons à formule égale, pour ne pas confondre avec l'effet de la formule
 creneau_formule = donnees.pivot_table(index="creneau_habituel", columns="formule",
                                       values="resilie", aggfunc="mean")
 print("\n--- Q1 : taux de résiliation par créneau, à formule égale ---")
@@ -114,6 +120,7 @@ print(creneau_formule.round(3))
 creneau_formule.round(3).to_csv("resultats/tableaux/q1_creneau_a_formule_egale.csv",
  encoding="utf-8-sig")
 
+# Théorie du comité : le prix ferait partir (test de Welch à formule égale)
 prix_formule = donnees.pivot_table(index="formule", columns="resilie",
  values="prix_mensuel_eur", aggfunc="mean")
 prix_formule.columns = ["prix_restants", "prix_partants"]
@@ -136,6 +143,7 @@ print(tests_prix.round(4))
 tests_prix.round(4).to_csv("resultats/tableaux/q1_tests_prix_a_formule_egale.csv",
                            encoding="utf-8-sig")
 
+# Corrélations : elles ne voient que les liens en ligne droite
 colonnes_correlation = colonnes_numeriques + ["resilie"]
 correlations = donnees[colonnes_correlation].corr()
 print("\n--- Q1 : corrélation de chaque variable avec la résiliation ---")
@@ -166,6 +174,7 @@ figure.tight_layout()
 figure.savefig("resultats/figures/q1_matrice_correlation.png", dpi=150)
 plt.close(figure)
 
+# Q2 : départs selon la distance, à formule puis à fréquentation égale
 par_distance = taux_par_groupe("tranche_distance")
 print("\n--- Q2 : taux de résiliation par tranche de distance ---")
 print(par_distance.round(3))
@@ -206,12 +215,14 @@ toutes_les_variables = ["anciennete_mois", "visites_par_mois", "seances_coaching
                         "reclamations", "distance_km", "formule_essentiel", "formule_premium"]
 sans_distance = [v for v in toutes_les_variables if v != "distance_km"]
 
+# kNN avec et sans la distance : si on perd peu sans elle, elle n'explique pas les départs
 jeux_de_variables = {
     "distance seule": ["distance_km"],
     "toutes les variables": toutes_les_variables,
     "toutes sauf la distance": sans_distance,
 }
 
+# k = 31 voisins ; validation croisée en 5 plis, AUC (0,5 = hasard, 1 = parfait)
 K = 31
 cible = donnees["resilie"]
 
@@ -231,6 +242,7 @@ print(resultats_auc.round(3))
 resultats_export = resultats_auc.drop(columns="scores_5_plis").round(3)
 resultats_export.to_csv("resultats/tableaux/q2_auc_knn.csv", encoding="utf-8-sig")
 
+# Perte d'AUC sans la distance, comparée à l'écart-type
 auc_avec_distance = resultats_auc.loc["toutes les variables", "scores_5_plis"]
 auc_sans_distance = resultats_auc.loc["toutes sauf la distance", "scores_5_plis"]
 diffs_5_plis = auc_avec_distance - auc_sans_distance
@@ -271,6 +283,7 @@ figure.tight_layout()
 figure.savefig("resultats/figures/q2_auc_knn.png", dpi=150)
 plt.close(figure)
 
+# Vérification : la conclusion ne dépend pas du choix de k
 lignes = []
 for k in [11, 21, 31, 51]:
     ligne = {"k": k}
