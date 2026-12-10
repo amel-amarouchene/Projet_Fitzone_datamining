@@ -1,3 +1,4 @@
+# Q7-Q8 : segments d'abonnés (k-means) et ce que chacun rapporte
 import os
 
 import matplotlib.pyplot as plt
@@ -9,19 +10,23 @@ from sklearn.preprocessing import StandardScaler
 
 from src.chargement import charger_et_nettoyer
 
+# Hypothèses du groupe : 20 € la séance de coaching, 10 000 abonnés chez FitZone
 COUT_SEANCE = 20
 NB_ABONNES_FITZONE = 10_000
 
+# 6 variables de profil ; la résiliation n'entre pas dans le calcul
 VARIABLES_PROFIL = ["anciennete_mois", "prix_mensuel_eur", "distance_km",
                     "visites_par_mois", "seances_coaching", "reclamations"]
 
 
+# Standardise : sinon l'ancienneté (0 à 96) déciderait seule des groupes
 def standardiser(donnees):
     X = StandardScaler().fit_transform(donnees[VARIABLES_PROFIL])
     print("Moyennes apres standardisation (doivent valoir 0) :", X.mean(axis=0).round(2))
     return X
 
 
+# Inertie pour k de 1 à 8 (méthode du coude)
 def methode_du_coude(X):
     valeurs_k = list(range(1, 9))
     inerties = []
@@ -49,6 +54,7 @@ def methode_du_coude(X):
     return choix_k
 
 
+# Silhouette pour k de 2 à 8 : plus elle est haute, plus les groupes sont séparés
 def ajouter_silhouette(X, choix_k):
     silhouettes = [float("nan")]
     for k in range(2, 9):
@@ -85,6 +91,7 @@ def ajouter_silhouette(X, choix_k):
     return choix_k
 
 
+# k = 2 ne sépare que les formules, on garde 4 groupes, puis on vérifie leur stabilité
 def faire_les_groupes(X, donnees):
     tableau = donnees[["abonne_id", "formule"]].copy()
 
@@ -98,6 +105,7 @@ def faire_les_groupes(X, donnees):
     tableau["groupe"] = modele.labels_
     print(f"Silhouette pour k = 4 : {silhouette_score(X, modele.labels_):.3f}")
 
+    # Stabilité : avec 5 autres graines, combien d'abonnés restent dans le même groupe ?
     print("\n--- Q7 : stabilité des groupes avec d'autres graines ---")
     for graine in [0, 1, 2, 7, 123]:
         tableau["autre"] = KMeans(n_clusters=4, n_init=10, random_state=graine).fit_predict(X)
@@ -109,6 +117,7 @@ def faire_les_groupes(X, donnees):
     return modele
 
 
+# Moyennes de chaque groupe en valeurs réelles, et taux de départ (regardé après coup)
 def decrire_groupes(donnees):
     profil = donnees.groupby("groupe")[VARIABLES_PROFIL].mean()
     profil["abonnes"] = donnees.groupby("groupe")["abonne_id"].count()
@@ -132,6 +141,7 @@ MESSAGES = {
 }
 
 
+# Nom de la ligne qui a la plus grande (ou plus petite) valeur
 def plus_grand(serie):
     return serie.sort_values().index[-1]
 
@@ -140,6 +150,7 @@ def plus_petit(serie):
     return serie.sort_values().index[0]
 
 
+# Nomme les groupes d'après leurs moyennes, pas d'après leur numéro
 def nommer_groupes(profil):
     restants = list(profil.index)
     noms = {}
@@ -173,6 +184,7 @@ def tracer_segments(profil, taux_global):
     plt.close(figure)
 
 
+# Marge = prix - séances x 20 €
 def ajouter_marge(donnees, cout_seance=COUT_SEANCE):
     donnees = donnees.copy()
     donnees["cout_coaching_eur"] = donnees["seances_coaching"] * cout_seance
@@ -180,6 +192,7 @@ def ajouter_marge(donnees, cout_seance=COUT_SEANCE):
     return donnees
 
 
+# Bilan mensuel par segment ; les pertes sont la marge des abonnés partis
 def bilan_mensuel(donnees):
     bilan = donnees.groupby("segment").agg(
         abonnes=("abonne_id", "count"),
@@ -211,6 +224,7 @@ def bilan_mensuel(donnees):
     return bilan
 
 
+# Répond aux 3 sous-questions de la Q8
 def repondre_q8(bilan, echelle):
     plus_gros_ca = plus_grand(bilan["revenus_eur"])
     print(f"\nEn chiffre d'affaires : {plus_gros_ca} rapporte le plus "
@@ -245,6 +259,7 @@ def repondre_q8(bilan, echelle):
     return rapporte
 
 
+# Refait le calcul de 0 à 40 € la séance : la réponse change-t-elle ?
 def sensibilite_cout_seance(donnees, bilan, rapporte):
     tableau = donnees[["segment", "prix_mensuel_eur", "seances_coaching"]].copy()
     lignes = []
@@ -274,6 +289,7 @@ def sensibilite_cout_seance(donnees, bilan, rapporte):
           f"le plus. Au-dessus, la réponse « {rapporte} » ne change plus (testé jusqu'à 40 €).")
 
 
+# Scénario : le segment le plus à risque partirait comme son voisin plus fidèle
 def gain_segment_a_risque(bilan, centres, echelle):
     a_risque = plus_grand(bilan["taux_resiliation"])
     taux_risque = bilan.loc[a_risque, "taux_resiliation"]
@@ -345,6 +361,7 @@ def analyser_q7_q8():
     donnees = ajouter_marge(donnees)
     bilan = bilan_mensuel(donnees)
 
+    # Échelle FitZone : 10 000 / 794
     echelle = NB_ABONNES_FITZONE / len(donnees)
     rapporte = repondre_q8(bilan, echelle)
 
