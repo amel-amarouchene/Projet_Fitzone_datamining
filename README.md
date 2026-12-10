@@ -68,6 +68,8 @@ Projet_Fitzone_datamining/
 ├── rapport/               un rapport détaillé par question (q1_q2.md … q9.md)
 ├── requirements.txt
 └── README.md
+├── slides/                le PDF de la présentation
+├── lancer_tout.py         lance tout le projet (Q1 à Q9)
 ```
 
 ## Règles communes du groupe
