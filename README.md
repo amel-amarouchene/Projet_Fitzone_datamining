@@ -21,12 +21,7 @@ FitZone, c'est 14 salles de sport en Île-de-France et environ 10 000 abonnés. 
 
 ---
 
-## Lancer le projet
-Pour tout lancer d'un coup (Q1 à Q9, environ 15 secondes) :
 
-```bash
-python lancer_tout.py
-```
 
 Le script lance les cinq parties l'une après l'autre, puis affiche un bilan. Si une partie échoue, les suivantes tournent quand même et l'erreur est indiquée à la fin.
 
@@ -37,7 +32,12 @@ python -m venv .venv
 .venv\Scripts\activate            # Windows  (macOS / Linux : source .venv/bin/activate)
 pip install -r requirements.txt
 ```
+## Lancer le projet
+Pour tout lancer d'un coup (Q1 à Q9, environ 15 secondes) :
 
+```bash
+python lancer_tout.py
+```
 Chaque partie s'exécute seule, toujours depuis la racine :
 
 ```bash
